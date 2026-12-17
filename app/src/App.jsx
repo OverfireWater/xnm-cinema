@@ -46,6 +46,7 @@ import { splitSearch } from "./search";
 import Browse from "./Browse";
 import programs from "./programs.json";
 import classics from "./classics.json";
+import xianni from "./xianni.json";
 import Downloads from "./Downloads";
 import {
   channels,
@@ -102,6 +103,7 @@ export default function App() {
     ...files,
     ...imports,
     ...classics,
+    xianni,
     ...catalog,
     ...films,
     ...channels,

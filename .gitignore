@@ -7,3 +7,6 @@ desktop/www/
 *.jks
 
 sync/*.db*
+
+analysis/capture/
+catalog/__pycache__/

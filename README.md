@@ -1,4 +1,4 @@
-# 柠檬放映室 1.1
+# 柠檬放映室 1.3
 
 三端使用同一套 React、Ant Design 和 Video.js 代码。Android 和 Windows 内嵌网页资源，安装后可独立启动。Android 独立应用与小柠檬原包可共存。没有接入原站账号、片库、原站弹幕和私有线路解析。内置公开媒体，支持用户片单和可选的独立同步服务。
 
@@ -10,6 +10,10 @@
 | [自托管服务](release/xnm-sync.zip) | [部署说明](sync/README.md)。Node.js 24 和 SQLite，默认关闭。 |
 
 [Android 首页](analysis/android-home.png) · [播放](analysis/android-play.png) · [画中画](analysis/android-pip.png) · [浏览器](analysis/home.png) · [移动网页](analysis/mobile.png) · [校验文件](release/SHA256SUMS)
+
+## 《仙逆》原版播放源
+
+已从原版运行内存恢复《仙逆》(2023) 完整 171 集、两条原版线路（lzm3u8 / ffm3u8），搜索“仙逆”可直接播放并切换选集。原版业务接口与加密封装分析见 [接口提取报告](analysis/api-extraction.md)。
 
 ## 使用手册
 

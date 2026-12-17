@@ -30,6 +30,8 @@ try {
   await search("地 道 战");
   await p.getByRole("button", { name: "播放 地道战" }).waitFor();
   await search("仙逆");
+  await p.getByRole("button", { name: "播放 仙逆", exact: true }).waitFor();
+  await search("不存在的片名xyz");
   await p.getByText("暂无匹配节目").waitFor();
   await p.getByRole("button", { name: "添加", exact: true }).click();
   await p.locator('input[accept=".json,.m3u"]').setInputFiles({

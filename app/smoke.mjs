@@ -38,7 +38,7 @@ try {
       () => document.querySelector("video")?.currentTime > 0.12,
     );
   await p.goto(url);
-  await p.getByRole("button", { name: "用户使用手册" }).first().waitFor();
+  await p.getByRole("button", { name: "查看 云初令" }).first().waitFor();
   await p.waitForLoadState("networkidle");
   await p.screenshot({ path: "../analysis/home.png", fullPage: false });
   const names = await p
@@ -116,7 +116,7 @@ try {
   await p.evaluate(() => localStorage.clear());
   await p.setViewportSize({ width: 390, height: 844 });
   await p.reload();
-  await p.getByRole("button", { name: "用户使用手册" }).first().waitFor();
+  await p.getByRole("button", { name: "查看 云初令" }).first().waitFor();
   await p.waitForLoadState("networkidle");
   assert.equal(
     await p.evaluate(() => document.documentElement.scrollWidth),

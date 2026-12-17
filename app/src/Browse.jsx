@@ -76,30 +76,6 @@ export default function Browse({
     term,
   );
   const current = Math.min(page, Math.max(1, Math.ceil(matches.length / 30)));
-  const manual = (
-    <Button
-      type="text"
-      aria-label="用户使用手册"
-      onClick={() => showHelp(true)}
-      style={{
-        display: "block",
-        border: 0,
-        padding: 0,
-        width: "100%",
-        height: "auto",
-        overflow: "hidden",
-        borderRadius: 12,
-      }}
-    >
-      <Image
-        width="100%"
-        style={{ display: "block" }}
-        alt="用户使用手册"
-        preview={false}
-        src="/media/manual.webp"
-      />
-    </Button>
-  );
   function posters(rows, compact = false) {
     return (
       <Row gutter={mobile ? [6, 13] : [16, 22]}>
@@ -269,39 +245,6 @@ export default function Browse({
       />
       {home ? (
         <>
-          {mobile ? (
-            manual
-          ) : (
-            <Row gutter={24} align="middle">
-              <Col span={11}>{manual}</Col>
-              <Col span={13}>
-                <Flex
-                  justify="space-between"
-                  align="center"
-                  style={{ marginBottom: 12 }}
-                >
-                  <Title level={4} style={{ margin: 0 }}>
-                    经典电影 · 站内播放
-                  </Title>
-                  <Button type="link" onClick={() => choose("站内播放")}>
-                    全部可播 <RightOutlined />
-                  </Button>
-                </Flex>
-                {posters(
-                  all
-                    .filter(
-                      (x) =>
-                        !x.link &&
-                        ["地道战", "三毛流浪记", "冰山上的来客"].includes(
-                          x.title,
-                        ),
-                    )
-                    .slice(0, 3),
-                  true,
-                )}
-              </Col>
-            </Row>
-          )}
           {headings.map(shelf)}
         </>
       ) : (
