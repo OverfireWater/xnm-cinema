@@ -1,3 +1,4 @@
+import { StyleProvider } from "@ant-design/cssinjs";
 import React from "react";
 import { createRoot } from "react-dom/client";
 import { ConfigProvider, App as AntApp, theme } from "antd";
@@ -27,13 +28,15 @@ const design = {
   },
 };
 createRoot(document.getElementById("root")).render(
-  <ConfigProvider
-    locale={zhCN}
-    theme={design}
-    button={{ autoInsertSpace: false }}
-  >
-    <AntApp>
-      <App />
-    </AntApp>
-  </ConfigProvider>,
+  <StyleProvider hashPriority="high">
+    <ConfigProvider
+      locale={zhCN}
+      theme={design}
+      button={{ autoInsertSpace: false }}
+    >
+      <AntApp>
+        <App />
+      </AntApp>
+    </ConfigProvider>
+  </StyleProvider>,
 );

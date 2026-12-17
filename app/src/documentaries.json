@@ -1,0 +1,202 @@
+[
+  {
+    "id": "nasa-GSFC_20140421_EarthOrbit_m11525",
+    "title": "从轨道看地球 2013",
+    "en": "Earth from Orbit 2013",
+    "genre": "纪录片",
+    "year": "2014",
+    "desc": "A highlight reel of some of the best images and data visualizations of the planet in 2013 from NASA and partner agency satellites.",
+    "art": "/media/earth0.jpg",
+    "episodes": [
+      {
+        "name": "正片",
+        "url": "https://images-assets.nasa.gov/video/GSFC_20140421_EarthOrbit_m11525/GSFC_20140421_EarthOrbit_m11525~small.mp4",
+        "sources": [
+          {
+            "name": "流畅",
+            "url": "https://images-assets.nasa.gov/video/GSFC_20140421_EarthOrbit_m11525/GSFC_20140421_EarthOrbit_m11525~small.mp4"
+          },
+          {
+            "name": "高清",
+            "url": "https://images-assets.nasa.gov/video/GSFC_20140421_EarthOrbit_m11525/GSFC_20140421_EarthOrbit_m11525~medium.mp4"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "nasa-Seeing Earth as Only NASA Can",
+    "title": "NASA 眼中的地球",
+    "en": "Seeing Earth as Only NASA Can",
+    "genre": "纪录片",
+    "year": "2025",
+    "desc": "NASA missions have shared unique views of our home planet for more than 60 years. In that time, science and technology in air and space revolutionized our understanding of the Earth system. We continue to move farther into space, documenting the universe around us. It’s when we turn our gaze back home that we are reminded of the significance of Earth.",
+    "art": "/media/earth1.jpg",
+    "episodes": [
+      {
+        "name": "正片",
+        "url": "https://images-assets.nasa.gov/video/Seeing%20Earth%20as%20Only%20NASA%20Can/Seeing%20Earth%20as%20Only%20NASA%20Can~small.mp4",
+        "sources": [
+          {
+            "name": "流畅",
+            "url": "https://images-assets.nasa.gov/video/Seeing%20Earth%20as%20Only%20NASA%20Can/Seeing%20Earth%20as%20Only%20NASA%20Can~small.mp4"
+          },
+          {
+            "name": "高清",
+            "url": "https://images-assets.nasa.gov/video/Seeing%20Earth%20as%20Only%20NASA%20Can/Seeing%20Earth%20as%20Only%20NASA%20Can~medium.mp4"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "nasa-NHQ_2020_0423_NASA Science Live - Earth Day",
+    "title": "科学直播回顾 · 世界地球日",
+    "en": "NASA Science Live: Earth Day at Home [Episode 14]",
+    "genre": "纪录片",
+    "year": "2020",
+    "desc": "Happy Earth Day! Join NASA experts on the 50th anniversary of Earth Day as we explore important discoveries made about our planet, talk with teams creating green technology that benefits life on Earth, explore a new type of aircraft making flight greener and cleaner, and hear from a NASA inventor who has turned coral reef science into an interactive app that allows you to participate in science from home. Celebrate #EarthDayatHome with NASA.",
+    "art": "/media/earth2.jpg",
+    "episodes": [
+      {
+        "name": "正片",
+        "url": "https://images-assets.nasa.gov/video/NHQ_2020_0423_NASA%20Science%20Live%20-%20Earth%20Day/NHQ_2020_0423_NASA%20Science%20Live%20-%20Earth%20Day~small.mp4",
+        "sources": [
+          {
+            "name": "流畅",
+            "url": "https://images-assets.nasa.gov/video/NHQ_2020_0423_NASA%20Science%20Live%20-%20Earth%20Day/NHQ_2020_0423_NASA%20Science%20Live%20-%20Earth%20Day~small.mp4"
+          },
+          {
+            "name": "高清",
+            "url": "https://images-assets.nasa.gov/video/NHQ_2020_0423_NASA%20Science%20Live%20-%20Earth%20Day/NHQ_2020_0423_NASA%20Science%20Live%20-%20Earth%20Day~medium.mp4"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "nasa-GSFC_20190419_Earth_m13188_Orbit",
+    "title": "从轨道看地球 2019",
+    "en": "Earth from Orbit 2019: How NASA Satellites #PictureEarth",
+    "genre": "纪录片",
+    "year": "2019",
+    "desc": "This Earth Day, NASA invites you to share how you #PictureEarth. For inspiration, NASA collected some of the best and most inconic satellite images and data visualizations capture over the last year. NASA's space-based view of our planet, and the way it's changing, helps humans understand Earth better.",
+    "art": "/media/earth3.jpg",
+    "episodes": [
+      {
+        "name": "正片",
+        "url": "https://images-assets.nasa.gov/video/GSFC_20190419_Earth_m13188_Orbit/GSFC_20190419_Earth_m13188_Orbit~small.mp4",
+        "sources": [
+          {
+            "name": "流畅",
+            "url": "https://images-assets.nasa.gov/video/GSFC_20190419_Earth_m13188_Orbit/GSFC_20190419_Earth_m13188_Orbit~small.mp4"
+          },
+          {
+            "name": "高清",
+            "url": "https://images-assets.nasa.gov/video/GSFC_20190419_Earth_m13188_Orbit/GSFC_20190419_Earth_m13188_Orbit~medium.mp4"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "nasa-FD 19 Earth",
+    "title": "飞行第十九天 · 回望地球",
+    "en": "Flight Day 19: Looking Toward Earth",
+    "genre": "纪录片",
+    "year": "2022",
+    "desc": "art001m1203372248 (Dec. 4, 2022) Orion captured this video of the Earth from a camera mounted on one of its solar arrays on the 19th day of the Artemis I mission. The spacecraft was over 220,000 miles away from Earth, and over 20,000 miles from the Moon.",
+    "art": "/media/earth4.jpg",
+    "episodes": [
+      {
+        "name": "正片",
+        "url": "https://images-assets.nasa.gov/video/FD%2019%20Earth/FD%2019%20Earth~small.mp4",
+        "sources": [
+          {
+            "name": "流畅",
+            "url": "https://images-assets.nasa.gov/video/FD%2019%20Earth/FD%2019%20Earth~small.mp4"
+          },
+          {
+            "name": "高清",
+            "url": "https://images-assets.nasa.gov/video/FD%2019%20Earth/FD%2019%20Earth~medium.mp4"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "nasa-art002m1200962241_Goodnight-Earth",
+    "title": "晚安，地球",
+    "en": "Goodnight Earth",
+    "genre": "纪录片",
+    "year": "2026",
+    "desc": "The Artemis II crew captures the exact moment of Earth set from windows on the Orion capsule, on the sixth day of their mission, as they fly behind the Moon. In the background, Commander Reid Wiseman can be heard commenting, “Dude. No way.”",
+    "art": "/media/earth5.jpg",
+    "episodes": [
+      {
+        "name": "正片",
+        "url": "https://images-assets.nasa.gov/video/art002m1200962241_Goodnight-Earth/art002m1200962241_Goodnight-Earth~small.mp4",
+        "sources": [
+          {
+            "name": "流畅",
+            "url": "https://images-assets.nasa.gov/video/art002m1200962241_Goodnight-Earth/art002m1200962241_Goodnight-Earth~small.mp4"
+          },
+          {
+            "name": "高清",
+            "url": "https://images-assets.nasa.gov/video/art002m1200962241_Goodnight-Earth/art002m1200962241_Goodnight-Earth~medium.mp4"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "nasa-AFRC_2019_0107_Meet NASAs 2020 Earth Expeditions",
+    "title": "地球科考计划",
+    "en": "Meet NASA's 2020 Earth Expeditions",
+    "genre": "纪录片",
+    "year": "2020",
+    "desc": "Did you know NASA studies snowstorms, sinking coastlines, wildfires and many other processes affecting life on Earth? Join our experts live as we preview five new airborne science campaigns taking to the field in 2020 to explore questions critical to understanding our home planet.",
+    "art": "/media/earth6.jpg",
+    "episodes": [
+      {
+        "name": "正片",
+        "url": "https://images-assets.nasa.gov/video/AFRC_2019_0107_Meet%20NASAs%202020%20Earth%20Expeditions/AFRC_2019_0107_Meet%20NASAs%202020%20Earth%20Expeditions~small.mp4",
+        "sources": [
+          {
+            "name": "流畅",
+            "url": "https://images-assets.nasa.gov/video/AFRC_2019_0107_Meet%20NASAs%202020%20Earth%20Expeditions/AFRC_2019_0107_Meet%20NASAs%202020%20Earth%20Expeditions~small.mp4"
+          },
+          {
+            "name": "高清",
+            "url": "https://images-assets.nasa.gov/video/AFRC_2019_0107_Meet%20NASAs%202020%20Earth%20Expeditions/AFRC_2019_0107_Meet%20NASAs%202020%20Earth%20Expeditions~medium.mp4"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "nasa-GSFC_20150420_Orbit_m11858_2014",
+    "title": "从轨道看地球 2014",
+    "en": "Earth from Orbit 2014",
+    "genre": "纪录片",
+    "year": "2015",
+    "desc": "Every day of every year, NASA satellites provide useful data about our home planet, and along the way, some beautiful images as well. This video includes satellite images of Earth in 2014 from NASA and its partners as well as photos and a time lapse video from the International Space Station. We’ve also included a range of data visualizations, model runs, and a conceptual animation that were produced in 2014 (but in some cases might have been utilizing data from earlier years.) Below is a full l",
+    "art": "/media/earth7.jpg",
+    "episodes": [
+      {
+        "name": "正片",
+        "url": "https://images-assets.nasa.gov/video/GSFC_20150420_Orbit_m11858_2014/GSFC_20150420_Orbit_m11858_2014~small.mp4",
+        "sources": [
+          {
+            "name": "流畅",
+            "url": "https://images-assets.nasa.gov/video/GSFC_20150420_Orbit_m11858_2014/GSFC_20150420_Orbit_m11858_2014~small.mp4"
+          },
+          {
+            "name": "高清",
+            "url": "https://images-assets.nasa.gov/video/GSFC_20150420_Orbit_m11858_2014/GSFC_20150420_Orbit_m11858_2014~medium.mp4"
+          }
+        ]
+      }
+    ]
+  }
+]

@@ -7,7 +7,42 @@ import {
 import { Button } from "antd";
 // In-memory chunks are limited on mobile. Larger downloads use the browser's own manager.
 const limit = 256 * 1024 * 1024;
-export default function MediaDownload({ url, title }) {
+import { saveOffline, useOffline } from "./offline";
+export default function MediaDownload({ url, title, item }) {
+  const rows = useOffline();
+  const job = rows.find((r) => r.url === url);
+  if (
+    !url ||
+    item?.live ||
+    /\.m3u8($|[?#])/i.test(url) ||
+    url.startsWith("blob:")
+  )
+    return null;
+  return (
+    <>
+      {navigator.userAgent.includes("XNMMobile") ? (
+        <Button href={url} download icon={<DownloadOutlined />}>
+          下载
+        </Button>
+      ) : (
+        <DirectDownload url={url} title={title} />
+      )}
+      <Button
+        disabled={["已完成", "运行中"].includes(job?.state)}
+        onClick={() => saveOffline(url, title)}
+      >
+        {job?.state === "已完成"
+          ? "已缓存"
+          : job?.state === "运行中"
+            ? "正在缓存"
+            : job
+              ? "重新缓存"
+              : "离线缓存"}
+      </Button>
+    </>
+  );
+}
+function DirectDownload({ url, title }) {
   const [status, set] = useState("下载"),
     [active, toggle] = useState(false),
     [blocked, external] = useState(false);

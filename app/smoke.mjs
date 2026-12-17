@@ -20,7 +20,15 @@ try {
         ["首页", "我的", "排行榜"].includes(name) ? "menuitem" : "button",
         {
           name,
-          exact: !["首页", "我的", "排行榜", "添加", "立即播放", "我的收藏", "播放历史"].includes(name),
+          exact: ![
+            "首页",
+            "我的",
+            "排行榜",
+            "添加",
+            "立即播放",
+            "我的收藏",
+            "播放历史",
+          ].includes(name),
         },
       )
       .first()

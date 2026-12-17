@@ -21,7 +21,7 @@ try {
   await p.getByText("保存地址").click();
   await click("播放 http");
   const other = p.waitForEvent("download");
-  await click("下载");
+  await p.getByRole("dialog").getByRole("button", { name: /下载$/ }).click();
   assert.equal(
     fs.statSync(await (await other).path()).size,
     fs.statSync("public/media/bunny.mp4").size,

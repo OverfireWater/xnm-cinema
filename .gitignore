@@ -5,3 +5,5 @@ dist/
 release/
 desktop/www/
 *.jks
+
+sync/*.db*

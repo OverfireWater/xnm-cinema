@@ -31,6 +31,8 @@ import {
   HomeOutlined,
   TrophyOutlined,
   UserOutlined,
+  DownloadOutlined,
+  DesktopOutlined,
   HistoryOutlined,
   FolderOpenOutlined,
   SearchOutlined,
@@ -39,10 +41,30 @@ import {
   VideoCameraOutlined,
   UploadOutlined,
 } from "@ant-design/icons";
-import { catalog, clock, persistent, parseList, source } from "./library";
+import Community from "./Community";
+import { account, request, mediaKey } from "./sync";
+import Downloads from "./Downloads";
+import {
+  channels,
+  films,
+  catalog,
+  clock,
+  persistent,
+  parseList,
+  source,
+} from "./library";
 import Player from "./Player";
 const { Title, Text, Paragraph, Link } = Typography;
-const sections = ["首页", "我的收藏", "播放历史", "我的片库", "排行榜", "我的"];
+const sections = [
+  "首页",
+  "我的收藏",
+  "播放历史",
+  "我的片库",
+  "排行榜",
+  "我的",
+  "我的下载",
+  "直播",
+];
 const icons = [
   <HomeOutlined />,
   <HeartOutlined />,
@@ -50,6 +72,8 @@ const icons = [
   <FolderOpenOutlined />,
   <TrophyOutlined />,
   <UserOutlined />,
+  <DownloadOutlined />,
+  <DesktopOutlined />,
 ];
 export default function App() {
   const { message } = AntApp.useApp(),
@@ -67,7 +91,52 @@ export default function App() {
     [stars, star] = persistent("stars", []),
     [history, update] = persistent("history", {}),
     [files, load] = useState([]);
-  const all = [...catalog, ...files, ...imports];
+  const [sub, subscribe] = persistent("subscription", "");
+  const [busy, working] = useState(false);
+  const all = [...catalog, ...films, ...channels, ...files, ...imports];
+  React.useEffect(() => {
+    window.xnmBack = () => {
+      const modal = [
+        ...document.querySelectorAll(".ant-modal-close,.ant-drawer-close"),
+      ]
+        .reverse()
+        .find((e) => e.offsetWidth);
+      if (modal) modal.click();
+      else if (active || adding) close();
+      else if (query || genre !== "全部") nav(page);
+      else if (page) nav(0);
+      else return false;
+      return true;
+    };
+    return () => {
+      delete window.xnmBack;
+    };
+  });
+  async function refreshFeed(url) {
+    working(true);
+    const controller = new AbortController(),
+      timer = setTimeout(() => controller.abort(), 15000);
+    try {
+      const res = await fetch(source(url), {
+        credentials: "omit",
+        referrerPolicy: "no-referrer",
+        signal: controller.signal,
+      });
+      if (!res.ok) throw Error("HTTP " + res.status);
+      const text = await res.text();
+      if (text.length > 2000000) throw Error("列表过大");
+      const items = parseList(text);
+      insert(items);
+      subscribe(url);
+      message.success(`已导入 ${items.length} 项`);
+    } catch (e) {
+      error(e.message);
+      message.error("订阅加载失败，请检查地址和跨域设置");
+    } finally {
+      working(false);
+      clearTimeout(timer);
+    }
+  }
   const now = new Date(),
     monday = new Date(
       now.getFullYear(),
@@ -75,7 +144,36 @@ export default function App() {
       now.getDate() - ((now.getDay() + 6) % 7),
     ).getTime(),
     month = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+  const [shared, setShared] = useState(false),
+    [remoteScores, rankings] = useState({});
+  React.useEffect(() => {
+    if (page !== 4 || !shared || !account()) return;
+    let cancelled = false;
+    const day =
+      period === "总排行"
+        ? "1970-01-01"
+        : new Date(
+            (period === "本周热播" ? monday : month) -
+              new Date().getTimezoneOffset() * 60000,
+          )
+            .toISOString()
+            .slice(0, 10);
+    request({ op: "views", day })
+      .then((data) => {
+        if (!cancelled) rankings(data.scores);
+      })
+      .catch((e) => {
+        if (!cancelled) {
+          message.error(e.message);
+          setShared(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [page, shared, period]);
   function score(id) {
+    if (shared && account()) return remoteScores[mediaKey(id)] || 0;
     const v = counts[id];
     if (!v) return 0;
     return period === "总排行"
@@ -100,9 +198,11 @@ export default function App() {
           true,
           stars.includes(x.id),
           !!history[x.id],
-          !catalog.includes(x),
+          !!x.local || imports.includes(x),
           score(x.id) > 0,
           !!history[x.id],
+          false,
+          x.live,
         ][page]) &&
       (genre === "全部" || genre === x.genre) &&
       [x.title, x.en, x.genre]
@@ -119,6 +219,7 @@ export default function App() {
     filter("全部");
   }
   function close() {
+    if (active?.offline) URL.revokeObjectURL(active.episodes[0].url);
     play(null);
     add(false);
     error("");
@@ -143,6 +244,8 @@ export default function App() {
   function save(r) {
     if (!recorded.current && r.time > 0) {
       recorded.current = true;
+      if (account() && !active.local && !active.offline)
+        request({ op: "watch", id: mediaKey(active.id) }).catch(() => {});
       const old = counts[active.id];
       count({
         ...counts,
@@ -181,11 +284,24 @@ export default function App() {
     <Menu
       mode="horizontal"
       selectable
-      selectedKeys={[String(page === 0 || page === 4 ? page : 5)]}
+      selectedKeys={[String(page === 0 || page === 7 || page === 4 ? page : 5)]}
       onClick={({ key }) => nav(Number(key))}
-      items={[0, 4, 5].map((i) => ({
-        label: sections[i],
-        icon: icons[i],
+      items={[0, 7, 4, 5].map((i) => ({
+        label: mobile ? (
+          <Flex
+            vertical
+            align="center"
+            gap={2}
+            style={{ lineHeight: "18px", padding: "6px 0", fontSize: 12 }}
+          >
+            {icons[i]}
+            {sections[i]}
+          </Flex>
+        ) : (
+          sections[i]
+        ),
+        icon: mobile ? null : icons[i],
+        style: mobile ? { width: "24%", padding: "0 3px" } : undefined,
         key: String(i),
       }))}
       style={{
@@ -273,12 +389,13 @@ export default function App() {
           paddingBottom: mobile ? 74 : 0,
         }}
       >
-        {page > 0 && page !== 4 && (
+        {page > 0 && page !== 4 && page !== 7 && (
           <Card>
             <Flex align="center" gap={12} wrap>
               <Avatar icon={<UserOutlined />} />
-              <Text strong>本地用户</Text>
-              {[5, 1, 2, 3].map((i) => (
+              <Text strong>{account()?.name || "本地用户"}</Text>
+              <Community insert={insert} />
+              {[5, 1, 2, 3, 6].map((i) => (
                 <Button
                   key={i}
                   type={page === i ? "primary" : "default"}
@@ -342,11 +459,20 @@ export default function App() {
               : page === 5
                 ? "继续观看"
                 : page === 4
-                  ? "本机播放排行"
+                  ? shared && account()
+                    ? "共享播放排行"
+                    : "本机播放排行"
                   : page
                     ? sections[page]
                     : "全部影片"}
           </Title>
+          {page === 4 && account() && (
+            <Segmented
+              value={shared ? "共享" : "本机"}
+              options={["本机", "共享"]}
+              onChange={(v) => setShared(v === "共享")}
+            />
+          )}
           {page === 4 && (
             <Segmented
               options={["本周热播", "本月热播", "总排行"]}
@@ -363,6 +489,15 @@ export default function App() {
             />
           )}
         </Flex>
+        {page === 6 && <Downloads play={openItem} />}
+        {page === 3 && sub && (
+          <Space wrap style={{ marginBottom: 16 }}>
+            <Button loading={busy} onClick={() => refreshFeed(sub)}>
+              刷新订阅
+            </Button>
+            <Button onClick={() => subscribe("")}>忘记订阅地址</Button>
+          </Space>
+        )}
         <Row gutter={[16, 20]}>
           {visible.map((x, rank) => {
             const r = history[x.id];
@@ -377,7 +512,9 @@ export default function App() {
                       aria-label={"播放 " + x.title}
                       onClick={() => openItem(x)}
                       style={{
-                        height: "auto",
+                        height: CSS.supports("aspect-ratio: 1")
+                          ? "auto"
+                          : "25vw",
                         aspectRatio: "16/9",
                         width: "100%",
                         overflow: "hidden",
@@ -452,7 +589,7 @@ export default function App() {
             );
           })}
         </Row>
-        {!visible.length && (
+        {page !== 6 && !visible.length && (
           <Empty
             style={{ marginTop: 70 }}
             description={
@@ -465,6 +602,8 @@ export default function App() {
                     "添加本地视频或导入播放列表",
                     "当前时段还没有播放记录",
                     "播放后可在此继续观看",
+                    "暂无缓存",
+                    "请导入直播频道",
                   ][page]
             }
           />
@@ -480,6 +619,14 @@ export default function App() {
                 rel="noreferrer"
               >
                 CC BY 3.0
+              </Link>{" "}
+              · 纪录片与截图来自{" "}
+              <Link
+                href="https://images.nasa.gov/"
+                target="_blank"
+                rel="noreferrer"
+              >
+                NASA
               </Link>
             </Text>
           </Layout.Footer>
@@ -516,12 +663,28 @@ export default function App() {
       >
         <Form
           layout="vertical"
-          onFinish={({ title, url }) => {
+          onFinish={({ title, url, mode, backup }) => {
             try {
               const link = source(url);
+              if (mode === "订阅") {
+                refreshFeed(link);
+                return;
+              }
               insert(
                 parseList(
-                  JSON.stringify([{ title: title || link, url: link }]),
+                  JSON.stringify([
+                    {
+                      title: title || link,
+                      url: link,
+                      live: mode === "直播",
+                      sources: backup
+                        ? [
+                            { name: "主线路", url: link },
+                            { name: "备用线路", url: source(backup) },
+                          ]
+                        : undefined,
+                    },
+                  ]),
                 ),
               );
             } catch (e) {
@@ -529,6 +692,9 @@ export default function App() {
             }
           }}
         >
+          <Form.Item name="mode" initialValue="点播">
+            <Segmented options={["点播", "直播", "订阅"]} />
+          </Form.Item>
           <Form.Item name="title" label="影片名称">
             <Input placeholder="可选" />
           </Form.Item>
@@ -537,10 +703,19 @@ export default function App() {
             label="播放地址"
             rules={[{ required: true, message: "请填写播放地址" }]}
           >
-            <Input name="url" placeholder="MP4 / M3U8 地址" />
+            <Input name="url" placeholder="MP4 / M3U8 或 JSON / M3U 订阅地址" />
+          </Form.Item>
+          <Form.Item noStyle dependencies={["mode"]}>
+            {({ getFieldValue }) =>
+              getFieldValue("mode") !== "订阅" && (
+                <Form.Item name="backup" label="备用线路">
+                  <Input placeholder="可选，主线路失败时自动切换" />
+                </Form.Item>
+              )
+            }
           </Form.Item>
           <Form.Item>
-            <Button block htmlType="submit" type="primary">
+            <Button loading={busy} block htmlType="submit" type="primary">
               保存地址
             </Button>
           </Form.Item>

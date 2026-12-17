@@ -1,6 +1,29 @@
-# 柠檬放映室
+# 柠檬放映室 1.0
 
-本仓库包含小柠檬 2.2.1 的本地分析、Android 广告剥离实验和独立 React 放映客户端。两个桌面与网页发行物共享一次 Vite 构建。Android 保留原 Flutter 业务二进制。React 版采用独立片库，未接入原版账号、片库或私有播放协议。
+三端使用同一套 React、Ant Design 和 Video.js 代码。Android 和 Windows 内嵌网页资源，安装后可独立启动。Android 独立应用与小柠檬原包可共存。没有接入原站账号、片库、原站弹幕和私有线路解析。内置公开媒体，支持用户片单和可选的独立同步服务。
+
+| 交付物 | 使用方式 |
+| --- | --- |
+| [Android 8 及以上](release/xnm-mobile.apk) | 安装独立 APK，包名 org.xnm.cinema，仅声明网络权限。推荐更新系统 WebView。 |
+| [网页生产包](release/xnm-web.zip) | 解压并通过 HTTP(S) 部署到站点根目录。 |
+| [Windows x64](release/xnm-win-x64.exe) | 依赖 Microsoft Edge WebView2 Runtime。已验证 PE 与内嵌文件，尚未实机运行。 |
+| [自托管服务](release/xnm-sync.zip) | [部署说明](sync/README.md)。Node.js 24 和 SQLite，默认关闭。 |
+
+[Android 首页](analysis/android-home.png) · [播放](analysis/android-play.png) · [画中画](analysis/android-pip.png) · [浏览器](analysis/home.png) · [移动网页](analysis/mobile.png) · [校验文件](release/SHA256SUMS)
+
+## 使用手册
+
+首页有三个动画节目和八部 NASA 纪录片，直播页有两路网络频道。远程可用性取决于源站和所在网络。两个内置预告片可立即离线播放。通过「添加」导入 JSON 或 M3U、选择本地文件、添加点播直链、直播或网络订阅。网络订阅可以在「我的片库」手动刷新，按首条 URL 合并，保留原有节目。扩展 M3U 中时长为 -1 的频道标记为直播。
+
+下例可保存为 JSON 文件导入。sources 支持最多 20 条可切换的直链，第一条播放失败后自动尝试下一条。单集也可只填 url。直播设置 live 为 true。
+
+```json
+[{"title":"大雄兔","genre":"动画","episodes":[{"name":"预告片","sources":[{"name":"在线播放","url":"https://media.w3.org/2010/05/bunny/trailer.mp4"},{"name":"局域网","url":"http://192.168.1.14:5173/media/bunny.mp4"}]}]}]
+```
+
+「我的」可查看历史、收藏、缓存、片库和播放偏好。收藏、播放记录、排行、地址和本机讨论保存在当前来源。本地文件重启后要重新选择。远程视频和订阅受跨域与 HTTPS 混合内容策略限制，片单中请勿存入私密链接。直播没有进度、缓存和下载。共享排行和共享讨论需自行启用同步服务，时间轴弹幕仅保存在本机。可自建账号、手动上传及恢复记录、同步片单、查看消息与留言求片。
+
+「下载」保存普通媒体文件，安卓网络直链使用系统 DownloadManager，Web/桌面跨域文件在内存中处理，上限 256 MiB。另一个入口「离线缓存」按块存储到 IndexedDB，可关闭播放器后继续工作，在「我的下载」暂停、继续、删除或离线播放。页面关闭会中断传输，重新打开后可手动继续。服务器不支持 Range、缺少验证标头或跨域限制可能需要从头下载。浏览器和系统可回收缓存。不支持加密媒体、HLS 离线打包、原生 DLNA 搜索或原站会员服务。投屏取决于浏览器 Remote Playback 支持。
 
 ## 本机开发
 
@@ -11,34 +34,23 @@ npm --prefix app run dev
 
 开发机已运行 Vite，局域网地址为 http://192.168.1.14:5173/ 。同一台机器使用 http://127.0.0.1:5173/ 。已有服务运行时无需重复启动。Vite 只从 app 目录提供内容。只在受信任的局域网内运行开发服务。
 
-## 使用方式
-
-从「首页」播放内置预告片。在「添加」中粘贴 HTTP(S) 直链，选择本地视频或导入 JSON、M3U。M3U8 直播或点播清单直接粘贴播放地址。远程 HLS 需源站允许浏览器跨域加载。以下两集使用开发服务自带的片段，其他设备需要把主机替换为开发机地址。
-
-```json
-[
-  {"title":"动画预告合集","genre":"动画","episodes":[
-    {"name":"辛特尔","url":"http://192.168.1.14:5173/media/sintel.mp4"},
-    {"name":"大雄兔","url":"http://192.168.1.14:5173/media/bunny.mp4"}
-  ]}
-]
-```
-
-收藏、导入的地址和播放进度保存在当前来源的 localStorage。避免保存带密钥的 URL。本地视频需要在重启后重新选择。分集列表按顺序连播。浏览器的远程播放和画中画取决于设备支持。亮度调节作用于视频画面。支持跨域的 HTTP 文件使用内存下载，单文件上限 256 MiB，暂停后可在当前播放窗口恢复。服务端需要支持 Range，跨域时还需暴露 Content-Range。关闭播放器即终止任务。HLS、后台下载队列及完整 DLNA 发现没有等价实现。
-
 ## 构建与验证
 
 验证环境包含 Node.js 24、Go 1.27、zip、Chrome 和 Linux x64。进入仓库根目录运行。
 
 ```bash
-bash build.sh
+# 仅 Web 与桌面使用 bash build.sh。三端需要 JDK 21、OpenSSL 和 Android 构建工具，脚本自动获取工具与创建本地签名。
+bash package-all.sh
+python3 verify-release.py
 npm --prefix app test
+npm --prefix app run sync-test
+npm --prefix app run extended
 npm --prefix app run media
 ```
 
-构建生成 [网页包](release/xnm-web.zip) 和 [Windows x64 程序](release/xnm-win-x64.exe)。网页包解压后部署在静态站点根目录，支持媒体 Range 请求的服务器体验更好。Windows 程序使用系统 Microsoft Edge WebView2 Runtime，内嵌资源通过 127.0.0.1:38157 提供。端口冲突时使用临时端口，此时本地存储独立。EXE 未做 Authenticode 签名。两组浏览器测试默认针对 5173，指定 APP_URL 可以检查其他部署。第二组依赖外部 HLS 源。
+构建生成 [网页包](release/xnm-web.zip) 和 [Windows x64 程序](release/xnm-win-x64.exe)。网页包解压后部署在静态站点根目录，支持媒体 Range 请求的服务器体验更好。Windows 程序使用系统 Microsoft Edge WebView2 Runtime，内嵌资源通过 127.0.0.1:38157 提供。端口冲突时使用临时端口，此时本地存储独立。EXE 未做 Authenticode 签名。浏览器测试默认针对 5173，指定 APP_URL 可以检查其他部署。媒体和直播测试依赖外部源。
 
-## Android
+## 原始小柠檬 APK 逆向实验（与新手机端独立）
 
 **重签测试 APK 启动后会退出。** 当前可用方式为原签名包配合域名过滤。将 [15 项域名](android/ads.txt) 加入本地 DNS 拒绝列表，或在支持 AdGuard 格式的 DNS 过滤器中导入 [规则](release/xnm-adguard.txt)。也可使用 [hosts 格式](release/xnm-hosts.txt)。只选一种格式，尽可能仅对小柠檬启用。重启应用后检查首页和播放。删除该组规则即可恢复。实测采用 hosts 映射，AdGuard 格式由相同列表转换，尚未单独实测。
 
@@ -65,5 +77,8 @@ python3 android/channels.py
 界面使用 Ant Design 6、Ant Design Icons 和 Video.js 10 官方 React 组件。主题由 ConfigProvider 配置。播放引擎使用 HTML5 和按需加载的 hls.js。没有广告 SDK 或统计 SDK。访问远程媒体时，媒体服务器会收到常规网络请求。
 
 ## 媒体署名
+
+地球纪录片与海报来自 [NASA Image and Video Library](https://images.nasa.gov/)，保留原文标题与媒体标识。直播由 DW 和 Al Jazeera 的线上播放源提供。客户端不代表以上机构。
+
 
 [Sintel](https://media.w3.org/2010/05/sintel/trailer.mp4)、[Big Buck Bunny](https://media.w3.org/2010/05/bunny/trailer.mp4) 预告片及截图、[Tears of Steel](https://mango.blender.org/) 截图由 Blender Foundation 制作，使用 [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)。截图有裁切，首页辛特尔横幅做了水平翻转。在线正片由 W3C 和 Unified Streaming 示例媒体服务提供，实际可用性取决于源站。

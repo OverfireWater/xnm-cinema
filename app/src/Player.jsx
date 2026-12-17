@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useState } from "react";
 import { VideoPlayer, VideoSkin, Video } from "@videojs/react/video";
 import "@videojs/react/video/skin.css";
 import {
@@ -6,120 +6,48 @@ import {
   Button,
   Flex,
   Modal,
-  Slider,
-  Typography,
-  Space,
   Select,
+  Slider,
+  Space,
+  Tag,
+  Typography,
+  message,
 } from "antd";
-import { DesktopOutlined } from "@ant-design/icons";
+import { DesktopOutlined, ShareAltOutlined } from "@ant-design/icons";
 import MediaDownload from "./Download";
 import { clock } from "./library";
+import PlayerNotes from "./PlayerNotes";
+import usePlayback from "./usePlayback";
+
 export default function Player({ item, record, save, close }) {
-  const [index, select] = useState(
-      item.episodes[record?.index] ? record.index : 0,
-    ),
-    [err, error] = useState(""),
-    [rate, speed] = useState(1),
-    [retry, again] = useState(0);
-  const [video, attach] = useState(null),
-    ep = item.episodes[index],
-    progress = useRef(save);
-  progress.current = save;
-  useEffect(() => {
-    let gone = false,
-      hls,
-      last = 0;
-    if (!video) return;
-    error("");
-    const fail = () => error("播放失败，请检查地址、编码或跨域设置。");
-    const sync = () => {
-      if (video.currentTime > 0)
-        progress.current({
-          index,
-          time: video.ended ? 0 : video.currentTime,
-          duration: Number.isFinite(video.duration) ? video.duration : 0,
-        });
-    };
-    video.ontimeupdate = () => {
-      if (Date.now() - last > 3000) {
-        sync();
-        last = Date.now();
-      }
-    };
-    let lock;
-    const release = () => {
-      lock?.release().catch(() => {});
-      lock = null;
-    };
-    const keepAwake = async () => {
-      if (
-        !video.paused &&
-        !lock &&
-        navigator.wakeLock &&
-        document.visibilityState === "visible"
-      ) {
-        try {
-          lock = await navigator.wakeLock.request("screen");
-          if (gone || video.paused) release();
-        } catch {}
-      }
-    };
-    document.addEventListener("visibilitychange", keepAwake);
-    video.onplay = keepAwake;
-    video.onpause = () => {
-      sync();
-      release();
-    };
-    video.onerror = fail;
-    video.onended = () => {
-      sync();
-      if (index + 1 < item.episodes.length) select(index + 1);
-    };
-    video.onloadedmetadata = () => {
-      video.playbackRate = rate;
-      if (record?.index === index && record.time < video.duration - 2)
-        video.currentTime = record.time;
-      video.play().catch(() => {});
-    };
-    if (
-      /\.m3u8($|[?#])/i.test(ep.url) &&
-      !video.canPlayType("application/vnd.apple.mpegurl")
-    ) {
-      import("hls.js")
-        .then(({ default: Hls }) => {
-          if (gone) return;
-          if (!Hls.isSupported()) return fail();
-          hls = new Hls();
-          hls.on(Hls.Events.ERROR, (_, e) => {
-            if (e.fatal) fail();
-          });
-          hls.loadSource(ep.url);
-          hls.attachMedia(video);
-        })
-        .catch(fail);
-    } else video.src = ep.url;
-    return () => {
-      gone = true;
-      document.removeEventListener("visibilitychange", keepAwake);
-      video.onplay = null;
-      release();
-      sync();
-      video.onloadedmetadata =
-        video.ontimeupdate =
-        video.onpause =
-        video.onended =
-        video.onerror =
-          null;
-      hls?.destroy();
-      video.removeAttribute("src");
-      video.load();
-    };
-  }, [video, ep, retry]);
+  const {
+    video,
+    attach,
+    index,
+    line,
+    ep,
+    sources,
+    url,
+    select,
+    failed,
+    fallback,
+    rate,
+    setRate,
+  } = usePlayback(item, record, save);
+  const [sharing, share] = useState(false);
+  const [notice, context] = message.useMessage();
+  const title = `${item.title} · ${ep.name}`;
+  const link = new URL(url, location.href);
+  const shareable =
+    !item.local &&
+    !url.startsWith("/") &&
+    ["http:", "https:"].includes(link.protocol);
   async function action(fn) {
     try {
       await fn();
-    } catch {
-      error("当前设备未提供此功能，或操作已取消。");
+    } catch (e) {
+      if (e.name !== "AbortError")
+        notice.warning("当前设备未提供此功能，或操作已取消。");
     }
   }
   return (
@@ -127,11 +55,13 @@ export default function Player({ item, record, save, close }) {
       open
       width={1024}
       centered
-      title={`${item.title} · ${ep.name}`}
+      title={title}
       footer={null}
       onCancel={close}
     >
-      <Flex vertical gap={16}>
+      {context}
+
+      <Flex vertical gap={12}>
         <VideoPlayer>
           <VideoSkin
             style={{ width: "100%", aspectRatio: "16/9", maxHeight: "60vh" }}
@@ -139,27 +69,45 @@ export default function Player({ item, record, save, close }) {
             <Video ref={attach} playsInline />
           </VideoSkin>
         </VideoPlayer>
-        {err && (
+        {failed ? (
           <Alert
             type="warning"
-            title={err}
-            action={<Button onClick={() => again(retry + 1)}>重新加载</Button>}
+            showIcon
+            title="所有线路播放失败，请检查地址、编码或跨域设置。"
+            action={
+              <Button onClick={() => select(index, line)}>重新加载</Button>
+            }
           />
+        ) : (
+          fallback && (
+            <Alert
+              type="info"
+              showIcon
+              title={`播放异常，已自动切换至${sources[line].name}`}
+            />
+          )
         )}
-        <Flex gap={12} align="center" wrap>
+        <Flex wrap gap={10} align="center">
+          {item.live && <Tag color="red">直播</Tag>}
           <Select
-            aria-label="倍速"
-            style={{ width: 110 }}
-            value={rate}
-            options={[0.5, 0.75, 1, 1.25, 1.5, 2].map((value) => ({
-              value,
-              label: value + " 倍速",
-            }))}
-            onChange={(v) => {
-              video.playbackRate = v;
-              speed(v);
-            }}
+            aria-label="播放线路"
+            style={{ width: 150 }}
+            value={line}
+            options={sources.map((s, value) => ({ value, label: s.name }))}
+            onChange={(v) => select(index, v)}
           />
+          {!item.live && (
+            <Select
+              aria-label="倍速"
+              style={{ width: 110 }}
+              value={rate}
+              options={[0.5, 0.75, 1, 1.25, 1.5, 2].map((value) => ({
+                value,
+                label: value + " 倍速",
+              }))}
+              onChange={setRate}
+            />
+          )}
           {"remote" in HTMLMediaElement.prototype && (
             <Button
               icon={<DesktopOutlined />}
@@ -168,11 +116,21 @@ export default function Player({ item, record, save, close }) {
               投屏
             </Button>
           )}
-          <MediaDownload
-            key={ep.url}
-            url={ep.url}
-            title={item.title + "-" + ep.name}
-          />
+          {!item.live && (
+            <MediaDownload
+              key={url}
+              url={url}
+              title={item.title + "-" + ep.name}
+              episode={ep}
+              item={item}
+            />
+          )}
+          {navigator.userAgent.includes("XNMMobile") && (
+            <Button href="xnm://pip">画中画</Button>
+          )}
+          <Button icon={<ShareAltOutlined />} onClick={() => share(true)}>
+            分享
+          </Button>
           <Space>
             亮度
             <Slider
@@ -185,24 +143,94 @@ export default function Player({ item, record, save, close }) {
               }}
             />
           </Space>
-          {record?.time > 0 && (
+          {!item.live && record?.index === index && record.time > 0 && (
             <Typography.Text type="secondary">
               进度 {clock(record.time)}
             </Typography.Text>
           )}
         </Flex>
-        <Flex wrap gap={10}>
-          {item.episodes.map((e, i) => (
-            <Button
-              key={i}
-              type={index === i ? "primary" : "default"}
-              onClick={() => select(i)}
-            >
-              {e.name}
-            </Button>
-          ))}
-        </Flex>
+        {item.episodes.length > 1 && (
+          <Flex wrap gap={8}>
+            {!item.live && (
+              <Space.Compact>
+                <Button
+                  disabled={index === 0}
+                  onClick={() => select(index - 1)}
+                >
+                  上一集
+                </Button>
+                <Button
+                  disabled={index === item.episodes.length - 1}
+                  onClick={() => select(index + 1)}
+                >
+                  下一集
+                </Button>
+              </Space.Compact>
+            )}
+            {item.episodes.map((e, i) => (
+              <Button
+                key={i}
+                type={index === i ? "primary" : "default"}
+                onClick={() => {
+                  if (index !== i) select(i);
+                }}
+              >
+                {e.name}
+              </Button>
+            ))}
+          </Flex>
+        )}
+        <PlayerNotes
+          key={JSON.stringify([item.id, index])}
+          item={item}
+          index={index}
+          ep={ep}
+          video={video}
+        />
       </Flex>
+      <Modal
+        open={sharing}
+        title="分享"
+        onCancel={() => share(false)}
+        footer={null}
+      >
+        <Typography.Paragraph copyable>{title}</Typography.Paragraph>
+        {shareable ? (
+          <Typography.Paragraph copyable style={{ overflowWrap: "anywhere" }}>
+            {link.href}
+          </Typography.Paragraph>
+        ) : (
+          <Typography.Paragraph type="secondary">
+            本地文件仅分享标题。
+          </Typography.Paragraph>
+        )}
+        {sharing && navigator.userAgent.includes("XNMMobile") && (
+          <Button
+            href={
+              "xnm://share?text=" +
+              encodeURIComponent(title + (shareable ? " " + link.href : ""))
+            }
+          >
+            系统分享
+          </Button>
+        )}
+        {navigator.share && (
+          <Button
+            type="primary"
+            onClick={() =>
+              action(() =>
+                navigator.share({
+                  title,
+                  text: title,
+                  ...(shareable && { url: link.href }),
+                }),
+              )
+            }
+          >
+            系统分享
+          </Button>
+        )}
+      </Modal>
     </Modal>
   );
 }

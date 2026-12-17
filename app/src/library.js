@@ -1,4 +1,19 @@
 import { useState } from "react";
+import documentaries from "./documentaries.json" with { type: "json" };
+export const channels = [
+  [
+    "DW English",
+    "https://dwamdstream104.akamaized.net/hls/live/2015530/dwstream104/index.m3u8",
+  ],
+  ["Al Jazeera Arabic", "https://live-hls-web-aja.getaj.net/AJA/index.m3u8"],
+].map(([title, url]) => ({
+  id: "live:" + title,
+  title,
+  genre: "直播",
+  live: true,
+  episodes: [{ name: "直播", url }],
+}));
+export const films = documentaries;
 export const catalog = [
   {
     id: "sintel",
@@ -78,13 +93,19 @@ export function parseList(text) {
   let list = [];
   if (text.trim().startsWith("[")) list = JSON.parse(text);
   else {
-    let title = "";
+    let title = "",
+      genre = "",
+      live = false;
     for (const raw of text.split(/\r?\n/)) {
       const line = raw.trim();
-      if (line.startsWith("#EXTINF:"))
+      if (line.startsWith("#EXTINF:")) {
         title = line.slice(line.indexOf(",") + 1);
-      else if (line && !line.startsWith("#")) {
-        list.push({ title: title || line, url: line });
+        genre = line.match(/group-title="([^"]+)"/i)?.[1] || "";
+        live = /^#EXTINF:-1/.test(line);
+      } else if (line && !line.startsWith("#")) {
+        list.push({ title: title || line, url: line, genre, live });
+        genre = "";
+        live = false;
         title = "";
       }
     }
@@ -92,14 +113,35 @@ export function parseList(text) {
   if (!list.length || list.length > 1000 || text.includes("#EXT-X-"))
     throw Error("请导入 1–1000 条节目。HLS 请直接添加播放地址。");
   return list.map((x) => {
-    const episodes = (x.episodes || [x]).map((e, i) => ({
-      name: String(e.name || `第 ${i + 1} 集`),
-      url: source(e.url),
-    }));
+    if (
+      x.episodes &&
+      (!Array.isArray(x.episodes) ||
+        !x.episodes.length ||
+        x.episodes.length > 1000)
+    )
+      throw Error("分集列表应包含 1–1000 集");
+    const episodes = (x.episodes || [x]).map((e, i) => {
+      const lines = e.sources?.length ? e.sources : [e];
+      if (!Array.isArray(lines) || lines.length > 20)
+        throw Error("每集最多 20 条播放线路");
+      const sources = lines.map((v, k) => ({
+        name: String(v.name || `线路 ${k + 1}`),
+        url: source(typeof v === "string" ? v : v.url),
+      }));
+      return {
+        name: String(e.name || (x.live ? "直播" : `第 ${i + 1} 集`)),
+        url: sources[0].url,
+        sources,
+      };
+    });
     return {
       id: episodes[0].url,
       title: String(x.title || episodes[0].url),
-      genre: String(x.genre || "导入"),
+      genre: String(x.genre || (x.live ? "直播" : "导入")),
+      live: !!x.live,
+      desc: String(x.desc || ""),
+      year: String(x.year || ""),
+      art: x.art ? source(x.art) : undefined,
       episodes,
     };
   });

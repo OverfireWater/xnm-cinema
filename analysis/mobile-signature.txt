@@ -1,0 +1,17 @@
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+Signer #1 certificate DN: CN=XNM-Local
+Signer #1 certificate SHA-256 digest: 8b2c08e36d1eacfb5f9be054c44412769a26818c4f451d1403803ca4b7c03263
+Signer #1 certificate SHA-1 digest: 00a496a6b19c9ba102931cf68444399cd2fd6ed6
+Signer #1 certificate MD5 digest: 77efaa2ff2e08ce6cfcedced53d6079e
+Signer #1 key algorithm: RSA
+Signer #1 key size (bits): 3072
+Signer #1 public key SHA-256 digest: 6e794d7bdf3c73ee606320d3d0b40ed8bf741936b5400203685bd66183ad75ad
+Signer #1 public key SHA-1 digest: faaf5d37b237f174004582363f3c6e7775c08a31
+Signer #1 public key MD5 digest: c11940054643d3a5042e4f06743236f1

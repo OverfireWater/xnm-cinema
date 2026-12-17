@@ -7,17 +7,21 @@
     "test": "node smoke.mjs",
     "dev": "vite --host 0.0.0.0 --port 5173 --strictPort",
     "build": "vite build",
-    "media": "node media-test.mjs"
+    "media": "node media-test.mjs",
+    "extended": "node extended.mjs",
+    "sync-test": "node sync-test.mjs"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "module",
   "dependencies": {
+    "@ant-design/cssinjs": "2.1.2",
     "@ant-design/icons": "^6.3.4",
     "@videojs/react": "^10.9.0",
     "antd": "^6.7.4",
     "hls.js": "^1.7.5",
+    "idb-keyval": "^6.3.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
