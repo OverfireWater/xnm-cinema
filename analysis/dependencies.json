@@ -1,0 +1,32 @@
+{
+  "original": 35814,
+  "retained": 17058,
+  "restored": [
+    "com/beizi/ad/internal/e/y",
+    "com/bytedance/adsdk/lottie/a",
+    "com/bytedance/embedapplog/b0",
+    "com/bytedance/msdk/de/a",
+    "com/bytedance/pangle/a",
+    "com/bytedance/pangle/activity/a",
+    "com/bytedance/pangle/f/k/a",
+    "com/bytedance/pangle/f/k/b",
+    "com/bytedance/pangle/f/k/c",
+    "com/bytedance/pangle/wrapper/f",
+    "com/bytedance/pangle/wrapper/p",
+    "com/bytedance/pangle/yz/a",
+    "com/bytedance/pangle/yz/b",
+    "com/bytedance/pangle/yz/c",
+    "com/bytedance/pangle/yz/g",
+    "com/bytedance/sdk/component/adexpress/ak/a",
+    "com/bytedance/sdk/component/q/p/a",
+    "com/bytedance/sdk/component/q/p/k/f/a",
+    "com/bytedance/sdk/openadsdk/core/d",
+    "com/kuaishou/weapon/p0/a0",
+    "com/kuaishou/weapon/p0/b0",
+    "com/kwad/sdk/api/loader/a0",
+    "com/kwad/sdk/o",
+    "com/kwad/sdk/utils/f0",
+    "com/sigmob/sdk/videocache/x",
+    "com/ss/android/k/a"
+  ]
+}

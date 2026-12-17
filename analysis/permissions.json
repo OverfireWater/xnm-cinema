@@ -1,0 +1,110 @@
+[
+  {
+    "name": "android.permission.ACCESS_WIFI_STATE",
+    "removed": false
+  },
+  {
+    "name": "android.permission.ACCESS_NETWORK_STATE",
+    "removed": false
+  },
+  {
+    "name": "android.permission.READ_EXTERNAL_STORAGE",
+    "removed": false
+  },
+  {
+    "name": "android.permission.WRITE_EXTERNAL_STORAGE",
+    "removed": false
+  },
+  {
+    "name": "android.permission.VIBRATE",
+    "removed": false
+  },
+  {
+    "name": "android.permission.INTERNET",
+    "removed": false
+  },
+  {
+    "name": "android.permission.FOREGROUND_SERVICE",
+    "removed": false
+  },
+  {
+    "name": "android.permission.READ_PHONE_STATE",
+    "removed": true
+  },
+  {
+    "name": "android.permission.CHANGE_WIFI_STATE",
+    "removed": false
+  },
+  {
+    "name": "android.permission.FOREGROUND_SERVICE_DATA_SYNC",
+    "removed": false
+  },
+  {
+    "name": "android.permission.CHANGE_NETWORK_STATE",
+    "removed": false
+  },
+  {
+    "name": "android.permission.CHANGE_WIFI_MULTICAST_STATE",
+    "removed": false
+  },
+  {
+    "name": "android.permission.WAKE_LOCK",
+    "removed": false
+  },
+  {
+    "name": "android.permission.RECEIVE_BOOT_COMPLETED",
+    "removed": false
+  },
+  {
+    "name": "com.jinrisyxj.measure.xnme.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
+    "removed": false
+  },
+  {
+    "name": "android.permission.ACCESS_COARSE_LOCATION",
+    "removed": true
+  },
+  {
+    "name": "android.permissio.WRITE_EXTERNAL_STORAGE",
+    "removed": true
+  },
+  {
+    "name": "android.permission.REQUEST_INSTALL_PACKAGES",
+    "removed": false
+  },
+  {
+    "name": "android.permission.QUERY_ALL_PACKAGES",
+    "removed": true
+  },
+  {
+    "name": "android.permission.GET_TASKS",
+    "removed": true
+  },
+  {
+    "name": "android.permission.ACCESS_FINE_LOCATION",
+    "removed": true
+  },
+  {
+    "name": "com.asus.msa.SupplementaryDID.ACCESS",
+    "removed": true
+  },
+  {
+    "name": "com.jinrisyxj.measure.xnme.openadsdk.permission.TT_PANGOLIN",
+    "removed": true
+  },
+  {
+    "name": "android.permission.REORDER_TASKS",
+    "removed": false
+  },
+  {
+    "name": "com.jinrisyxj.measure.xnme.permission.KW_SDK_BROADCAST",
+    "removed": true
+  },
+  {
+    "name": "com.google.android.gms.permission.AD_ID",
+    "removed": true
+  },
+  {
+    "name": "freemme.permission.msa",
+    "removed": true
+  }
+]

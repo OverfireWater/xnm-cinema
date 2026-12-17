@@ -1,0 +1,1112 @@
+[
+  {
+    "kind": "activity",
+    "name": "com.jinrisyxj.measure.xnme.MainActivity",
+    "exported": "true",
+    "removed": false
+  },
+  {
+    "kind": "service",
+    "name": "com.flutter.dlna.flutter_dlna.dlna.DLNABrowserService",
+    "exported": "false",
+    "removed": false
+  },
+  {
+    "kind": "provider",
+    "name": "com.bytedance.sdk.openadsdk.TTFileProvider",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "provider",
+    "name": "com.bytedance.sdk.openadsdk.multipro.TTMultiProvider",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "provider",
+    "name": "com.qq.e.comm.GDTFileProvider",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "service",
+    "name": "com.flutter.task.flutter_curl_task.DownloadService",
+    "exported": "false",
+    "removed": false
+  },
+  {
+    "kind": "activity",
+    "name": "io.flutter.plugins.urllauncher.WebViewActivity",
+    "exported": "false",
+    "removed": false
+  },
+  {
+    "kind": "provider",
+    "name": "androidx.startup.InitializationProvider",
+    "exported": "false",
+    "removed": false
+  },
+  {
+    "kind": "service",
+    "name": "androidx.work.impl.background.systemalarm.SystemAlarmService",
+    "exported": "false",
+    "removed": false
+  },
+  {
+    "kind": "service",
+    "name": "androidx.work.impl.background.systemjob.SystemJobService",
+    "exported": "true",
+    "removed": false
+  },
+  {
+    "kind": "service",
+    "name": "androidx.work.impl.foreground.SystemForegroundService",
+    "exported": "false",
+    "removed": false
+  },
+  {
+    "kind": "receiver",
+    "name": "androidx.work.impl.utils.ForceStopRunnable$BroadcastReceiver",
+    "exported": "false",
+    "removed": false
+  },
+  {
+    "kind": "receiver",
+    "name": "androidx.work.impl.background.systemalarm.ConstraintProxy$BatteryChargingProxy",
+    "exported": "false",
+    "removed": false
+  },
+  {
+    "kind": "receiver",
+    "name": "androidx.work.impl.background.systemalarm.ConstraintProxy$BatteryNotLowProxy",
+    "exported": "false",
+    "removed": false
+  },
+  {
+    "kind": "receiver",
+    "name": "androidx.work.impl.background.systemalarm.ConstraintProxy$StorageNotLowProxy",
+    "exported": "false",
+    "removed": false
+  },
+  {
+    "kind": "receiver",
+    "name": "androidx.work.impl.background.systemalarm.ConstraintProxy$NetworkStateProxy",
+    "exported": "false",
+    "removed": false
+  },
+  {
+    "kind": "receiver",
+    "name": "androidx.work.impl.background.systemalarm.RescheduleReceiver",
+    "exported": "false",
+    "removed": false
+  },
+  {
+    "kind": "receiver",
+    "name": "androidx.work.impl.background.systemalarm.ConstraintProxyUpdateReceiver",
+    "exported": "false",
+    "removed": false
+  },
+  {
+    "kind": "receiver",
+    "name": "androidx.work.impl.diagnostics.DiagnosticsReceiver",
+    "exported": "true",
+    "removed": false
+  },
+  {
+    "kind": "service",
+    "name": "androidx.room.MultiInstanceInvalidationService",
+    "exported": "false",
+    "removed": false
+  },
+  {
+    "kind": "receiver",
+    "name": "androidx.profileinstaller.ProfileInstallReceiver",
+    "exported": "true",
+    "removed": false
+  },
+  {
+    "kind": "provider",
+    "name": "com.aliyun.sls.android.producer.provider.SLSContentProvider",
+    "exported": "false",
+    "removed": false
+  },
+  {
+    "kind": "provider",
+    "name": "com.baidu.mobads.sdk.api.BdFileProvider",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.baidu.mobads.sdk.api.AppActivity",
+    "exported": null,
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.baidu.oauth.sdkbqt.view.WebViewActivity",
+    "exported": null,
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.baidu.mobads.sdk.api.MobRewardVideoActivity",
+    "exported": null,
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.baidu.mobads.sdk.api.BdShellActivity",
+    "exported": null,
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.beizi.ad.AdActivity",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.beizi.ad.v2.activity.BeiZiNewInterstitialActivity",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.beizi.ad.v2.activity.BeiZiNewRewardVideoActivity",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.beizi.ad.internal.activity.DownloadAppInfoActivity",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.beizi.ad.internal.activity.BeiZiDownloadDialogActivity",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "service",
+    "name": "com.beizi.ad.DownloadService",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "receiver",
+    "name": "com.bytedance.embedapplog.collector.Collector",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.ss.android.downloadlib.addownload.compliance.AppPrivacyPolicyActivity",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.ss.android.downloadlib.addownload.compliance.AppDetailInfoActivity",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.ss.android.downloadlib.activity.TTDelegateActivity",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.ss.android.downloadlib.activity.JumpKllkActivity",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "receiver",
+    "name": "com.ss.android.downloadlib.core.download.DownloadReceiver",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.ss.android.socialbase.appdownloader.view.DownloadHandleNotificationActivity",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "service",
+    "name": "com.ss.android.socialbase.appdownloader.DownloadHandlerService",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.ss.android.socialbase.appdownloader.view.DownloadTaskDeleteActivity",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.ss.android.socialbase.appdownloader.view.JumpUnknownSourceActivity",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "service",
+    "name": "com.ss.android.socialbase.appdownloader.RetryJobSchedulerService",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "service",
+    "name": "com.ss.android.socialbase.downloader.downloader.CSJIndependentProcessDownloadService",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "service",
+    "name": "com.ss.android.socialbase.downloader.notification.DownloadNotificationService",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "service",
+    "name": "com.ss.android.socialbase.downloader.downloader.CSJDownloadService",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "service",
+    "name": "com.ss.android.socialbase.downloader.impls.DownloadHandleService",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "service",
+    "name": "com.ss.android.socialbase.downloader.downloader.SqlDownloadCacheService",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.bytedance.sdk.openadsdk.core.activity.base.TTNativePageActivity",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.bytedance.sdk.openadsdk.core.activity.base.TTWebPageActivity",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.bytedance.sdk.openadsdk.core.activity.base.TTVideoWebPageActivity",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.bytedance.sdk.openadsdk.core.activity.base.TTVideoScrollWebPageActivity",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.bytedance.sdk.openadsdk.core.activity.base.TTDelegateActivity",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.bytedance.sdk.openadsdk.core.component.reward.activity.TTRewardVideoActivity",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.bytedance.sdk.openadsdk.core.component.reward.activity.TTFullScreenVideoActivity",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.bytedance.sdk.openadsdk.core.component.reward.activity.TTRewardVideoLandscapeActivity",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.bytedance.sdk.openadsdk.core.component.reward.activity.TTFullScreenVideoLandscapeActivity",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "service",
+    "name": "com.bytedance.sdk.openadsdk.core.multipro.aidl.BinderPoolService",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.bytedance.sdk.openadsdk.stub.activity.Stub_Standard_Activity",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.bytedance.sdk.openadsdk.stub.activity.Stub_Standard_Portrait_Activity",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.bytedance.sdk.openadsdk.stub.activity.Stub_Standard_Activity_T",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.bytedance.sdk.openadsdk.stub.activity.Stub_Standard_Landscape_Activity",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.bytedance.sdk.openadsdk.stub.activity.Stub_Activity",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.bytedance.sdk.openadsdk.stub.activity.Stub_SingleTask_Activity_T",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.bytedance.sdk.openadsdk.stub.activity.Stub_SingleTask_Activity",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "provider",
+    "name": "com.bytedance.sdk.openadsdk.stub.server.DownloaderServerManager",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "provider",
+    "name": "com.bytedance.sdk.openadsdk.stub.server.MainServerManager",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "service",
+    "name": "com.bytedance.sdk.openadsdk.downloadnew.ApiDownloadHandlerService",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.bytedance.sdk.openadsdk.downloadnew.ApiDownloadHandleNotificationActivity",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "provider",
+    "name": "com.bytedance.pangle.provider.MainProcessProviderProxy",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "provider",
+    "name": "com.bytedance.pangle.FileProvider",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.bytedance.android.openliveplugin.stub.activity.DouyinAuthorizeActivityProxy",
+    "exported": "true",
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.bytedance.android.openliveplugin.stub.activity.DouyinAuthorizeActivityLiveProcessProxy",
+    "exported": "true",
+    "removed": true
+  },
+  {
+    "kind": "provider",
+    "name": "com.bytedance.android.openliveplugin.process.server.LiveServerManager",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.bytedance.android.openliveplugin.stub.activity.StubActivity$Activity_Portrait",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.bytedance.android.openliveplugin.stub.activity.StubActivity$Activity_Portrait2",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.bytedance.android.openliveplugin.stub.activity.StubActivity$Activity_Portrait3",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.bytedance.android.openliveplugin.stub.activity.StubActivity$Activity_Portrait4",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.bytedance.android.openliveplugin.stub.activity.StubActivity$Activity_Portrait5",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.byted.live.lite.Activity_bytelive_singleTask4",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.byted.live.lite.Activity_bytelive_singleTop3",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.byted.live.lite.Activity_bytelive_singleTop2",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.byted.live.lite.Activity_bytelive_singleTop5",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.byted.live.lite.Activity_bytelive_singleTop4",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.byted.live.lite.Activity_bytelive_standard",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.byted.live.lite.Activity_bytelive_singleTop1",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.byted.live.lite.Activity_bytelive_singleTask1",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.byted.live.lite.Activity_bytelive_singleTop6",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.byted.live.lite.Activity_bytelive_singleTask2",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.byted.live.lite.Activity_bytelive_singleTask3",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.byted.live.lite.Activity_main_singleTask1",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.byted.live.lite.Activity_main_singleTask2",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.byted.live.lite.Activity_main_singleTask3",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.byted.live.lite.Activity_main_singleTask4",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.byted.live.lite.Activity_main_standard",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.byted.live.lite.Activity_main_singleTop1",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.byted.live.lite.Activity_main_singleTop2",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.byted.live.lite.Activity_main_singleInstance1",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.byted.live.lite.Activity_main_singleTop5",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.byted.live.lite.Activity_main_singleTop6",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.byted.live.lite.Activity_main_singleTop3",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.byted.live.lite.Activity_main_singleTop4",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.byted.live.lite.Activity_bytelive_singleInstance1",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "provider",
+    "name": "com.byted.live.lite.ServerManager_bytelive",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "provider",
+    "name": "com.byted.live.lite.ServerManager_push",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "provider",
+    "name": "com.byted.live.lite.ServerManager_downloader",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.bytedance.msdk.api.activity.TTDelegateActivity",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.bytedance.msdk.api.activity.TTTransparentActivity",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.bytedance.msdk.core.admanager.reward.rewardagain.GMRewardAgainDialogActivity",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "service",
+    "name": "com.qq.e.comm.DownloadService",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.qq.e.ads.ADActivity",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.qq.e.ads.PortraitADActivity",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.qq.e.ads.LandscapeADActivity",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.qq.e.ads.RewardvideoPortraitADActivity",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.qq.e.ads.RewardvideoLandscapeADActivity",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.qq.e.ads.DialogActivity",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.kwad.sdk.api.proxy.app.AdWebViewActivity",
+    "exported": null,
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.kwad.sdk.api.proxy.app.KsFullScreenVideoActivity",
+    "exported": null,
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.kwad.sdk.api.proxy.app.KsFullScreenLandScapeVideoActivity",
+    "exported": null,
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.kwad.sdk.api.proxy.app.KsRewardVideoActivity",
+    "exported": null,
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.kwad.sdk.api.proxy.app.KSRewardLandScapeVideoActivity",
+    "exported": null,
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.kwad.sdk.api.proxy.app.FeedDownloadActivity",
+    "exported": null,
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.kwad.sdk.api.proxy.app.BaseFragmentActivity$KsTrendsActivity",
+    "exported": null,
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.kwad.sdk.api.proxy.app.BaseFragmentActivity$ProfileHomeActivity",
+    "exported": null,
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.kwad.sdk.api.proxy.app.BaseFragmentActivity$ProfileVideoDetailActivity",
+    "exported": null,
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.kwad.sdk.api.proxy.app.BaseFragmentActivity$TubeProfileActivity",
+    "exported": null,
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.kwad.sdk.api.proxy.app.BaseFragmentActivity$ChannelDetailActivity",
+    "exported": null,
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.kwad.sdk.api.proxy.app.BaseFragmentActivity$TubeDetailActivity",
+    "exported": null,
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.kwad.sdk.api.proxy.app.BaseFragmentActivity$EpisodeDetailActivity",
+    "exported": null,
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.kwad.sdk.api.proxy.app.BaseFragmentActivity$RequestInstallPermissionActivity",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.kwad.sdk.api.proxy.app.BaseFragmentActivity$FragmentActivity1",
+    "exported": null,
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.kwad.sdk.api.proxy.app.BaseFragmentActivity$GoodsPlayBackActivity",
+    "exported": null,
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.kwad.sdk.api.proxy.app.BaseFragmentActivity$FragmentActivity2",
+    "exported": null,
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.kwad.sdk.api.proxy.app.BaseFragmentActivity$FragmentActivity3",
+    "exported": null,
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.kwad.sdk.api.proxy.app.BaseFragmentActivity$FragmentActivity4",
+    "exported": null,
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.kwad.sdk.api.proxy.app.BaseFragmentActivity$FragmentActivity5",
+    "exported": null,
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.kwad.sdk.api.proxy.app.BaseFragmentActivity$FragmentActivity6",
+    "exported": null,
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.kwad.sdk.api.proxy.app.BaseFragmentActivity$FragmentActivity7",
+    "exported": null,
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.kwad.sdk.api.proxy.app.BaseFragmentActivity$FragmentActivity8",
+    "exported": null,
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.kwad.sdk.api.proxy.app.BaseFragmentActivity$FragmentActivity9",
+    "exported": null,
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.kwad.sdk.api.proxy.app.BaseFragmentActivity$FragmentActivity10",
+    "exported": null,
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.kwad.sdk.api.proxy.app.BaseFragmentActivity$FragmentActivity11",
+    "exported": null,
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.kwad.sdk.api.proxy.app.BaseFragmentActivity$FragmentActivity12",
+    "exported": null,
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.kwad.sdk.api.proxy.app.BaseFragmentActivity$FragmentActivity13",
+    "exported": null,
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.kwad.sdk.api.proxy.app.BaseFragmentActivity$FragmentActivity14",
+    "exported": null,
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.kwad.sdk.api.proxy.app.BaseFragmentActivity$FragmentActivity15",
+    "exported": null,
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.kwad.sdk.api.proxy.app.BaseFragmentActivity$FragmentActivity16",
+    "exported": null,
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.kwad.sdk.api.proxy.app.BaseFragmentActivity$FragmentActivity17",
+    "exported": null,
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.kwad.sdk.api.proxy.app.BaseFragmentActivity$FragmentActivity18",
+    "exported": null,
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.kwad.sdk.api.proxy.app.BaseFragmentActivity$FragmentActivitySingleTop1",
+    "exported": null,
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.kwad.sdk.api.proxy.app.BaseFragmentActivity$FragmentActivitySingleTop2",
+    "exported": null,
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.kwad.sdk.api.proxy.app.BaseFragmentActivity$FragmentActivitySingleTop3",
+    "exported": null,
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.kwad.sdk.api.proxy.app.BaseFragmentActivity$FragmentActivitySingleInstance1",
+    "exported": null,
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.kwad.sdk.api.proxy.app.BaseFragmentActivity$FragmentActivitySingleInstance2",
+    "exported": null,
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.kwad.sdk.api.proxy.app.BaseFragmentActivity$FragmentActivitySingleInstance3",
+    "exported": null,
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.kwai.auth.login.kwailogin.applogin.RouteHandlerActivity",
+    "exported": "true",
+    "removed": true
+  },
+  {
+    "kind": "activity-alias",
+    "name": "com.jinrisyxj.measure.xnme.kwai.KwaiHandlerActivity",
+    "exported": "true",
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.kwad.sdk.api.proxy.app.BaseFragmentActivity$DeveloperConfigActivity",
+    "exported": null,
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.kwad.sdk.api.proxy.app.BaseFragmentActivity$LandscapeFragmentActivity",
+    "exported": null,
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.kwad.sdk.api.proxy.app.BaseFragmentActivity$LandscapeFragmentActivitySingleTop1",
+    "exported": null,
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.kwad.sdk.api.proxy.app.BaseFragmentActivity$LandscapeFragmentActivitySingleTop2",
+    "exported": null,
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.kwad.sdk.api.proxy.app.BaseFragmentActivity$LandscapeFragmentActivitySingleTask1",
+    "exported": null,
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.kwad.sdk.api.proxy.app.BaseFragmentActivity$LandscapeFragmentActivitySingleTask2",
+    "exported": null,
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.kwad.sdk.api.proxy.app.BaseFragmentActivity$LandscapeFragmentActivitySingleInstance1",
+    "exported": null,
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.kwad.sdk.api.proxy.app.BaseFragmentActivity$LandscapeFragmentActivitySingleInstance2",
+    "exported": null,
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.kwad.sdk.api.proxy.app.WebPageActivity",
+    "exported": null,
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.kwad.sdk.api.proxy.app.PayResultActivity",
+    "exported": null,
+    "removed": true
+  },
+  {
+    "kind": "service",
+    "name": "com.kwad.sdk.api.proxy.app.FileDownloadService$SharedMainProcessService",
+    "exported": null,
+    "removed": true
+  },
+  {
+    "kind": "service",
+    "name": "com.kwad.sdk.api.proxy.app.FileDownloadService$SeparateProcessService",
+    "exported": null,
+    "removed": true
+  },
+  {
+    "kind": "service",
+    "name": "com.kwad.sdk.api.proxy.app.DownloadService",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "service",
+    "name": "com.kwad.sdk.api.proxy.app.ServiceProxyRemote",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "provider",
+    "name": "com.kwad.sdk.api.proxy.app.AdSdkFileProvider",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.windmill.sdk.widget.SpecialActivity",
+    "exported": null,
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.windmill.sdk.widget.InterstitialView_4012001",
+    "exported": null,
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.windmill.sdk.widget.InterstitialView_4012002",
+    "exported": null,
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.windmill.sdk.widget.InterstitialView_4012003",
+    "exported": null,
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.windmill.sdk.widget.InterstitialView_4102001",
+    "exported": null,
+    "removed": true
+  },
+  {
+    "kind": "provider",
+    "name": "com.sigmob.sdk.SigmobFileProvider",
+    "exported": "false",
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.sigmob.sdk.base.common.TransparentAdActivity",
+    "exported": null,
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.sigmob.sdk.base.common.AdActivity",
+    "exported": null,
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.sigmob.sdk.base.common.PortraitAdActivity",
+    "exported": null,
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.sigmob.sdk.base.common.LandscapeAdActivity",
+    "exported": null,
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.sigmob.sdk.base.common.PortraitTransparentAdActivity",
+    "exported": null,
+    "removed": true
+  },
+  {
+    "kind": "activity",
+    "name": "com.sigmob.sdk.base.common.LandscapeTransparentAdActivity",
+    "exported": null,
+    "removed": true
+  }
+]

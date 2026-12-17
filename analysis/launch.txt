@@ -1,0 +1,6 @@
+test
+12-17 19:09:52.475   544  2599 I ActivityManager: Process com.jinrisyxj.measure.xnme (pid 6196) has died: fg  TOP
+12-17 19:09:52.476   293   293 I Zygote  : Process 6196 exited cleanly (0)
+control
+12-17 19:10:32.511   544  1263 I ActivityManager: Process com.jinrisyxj.measure.xnme (pid 6320) has died: fg  TOP
+12-17 19:10:32.510   293   293 I Zygote  : Process 6320 exited cleanly (0)

@@ -1,0 +1,7 @@
+samples/
+tools/
+node_modules/
+dist/
+release/
+desktop/www/
+*.jks

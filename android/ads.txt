@@ -1,0 +1,15 @@
+ad-api.adn-plus.com.cn
+dc.sigmob.cn
+mi.gdt.qq.com
+pgdt.ugdtimg.com
+qzs.gdtimg.com
+sdk.beizi.biz
+sdk.e.qq.com
+tdid.m.qq.com
+tm.sigmob.cn
+v2.gdt.qq.com
+win.gdt.qq.com
+adx-track.adn-plus.com.cn
+ssp-track.adn-plus.com.cn
+api.mobrtb.com
+cdn.mobrtb.com

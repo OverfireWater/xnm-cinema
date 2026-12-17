@@ -1,0 +1,23 @@
+{
+  "app_settings": "com.spencerccf.app_settings.AppSettingsPlugin",
+  "battery_plus": "dev.fluttercommunity.plus.battery.BatteryPlusPlugin",
+  "connectivity_plus": "dev.fluttercommunity.plus.connectivity.ConnectivityPlugin",
+  "device_info_plus": "dev.fluttercommunity.plus.device_info.DeviceInfoPlusPlugin",
+  "flutter_advert_channel": "com.flutter.sixiang.flutter_advert_sixiang.FlutterGgPlugin",
+  "flutter_analytics": "com.flutter.analytics.flutter_analytics.FlutterAnalyticsPlugin",
+  "flutter_android_sign": "com.flutter.sign.flutter_android_sign.FlutterAndroidSignPlugin",
+  "flutter_back_home": "com.flutter.backhome.flutter_back_home.FlutterBackHomePlugin",
+  "flutter_brightness_volume": "com.flutter.brightness_volume.BrightnessVolumePlugin",
+  "flutter_curl_task": "com.flutter.task.flutter_curl_task.FlutterCurlTaskPlugin",
+  "flutter_direction": "com.flutter.flutter_direction.FlutterDirectionPlugin",
+  "flutter_dlna": "com.flutter.dlna.flutter_dlna.FlutterDlnaPlugin",
+  "flutter_pip": "com.flutter.pip.flutter_pip.FlutterPipPlugin",
+  "flutter_player_app": "com.xdd.flutter_player_av.FlutterPlayerAvPlugin",
+  "jni": "com.github.dart_lang.jni.JniPlugin",
+  "jni_flutter": "com.github.dart_lang.jni_flutter.JniFlutterPlugin",
+  "package_info_plus": "dev.fluttercommunity.plus.packageinfo.PackageInfoPlugin",
+  "shared_preferences_android": "io.flutter.plugins.sharedpreferences.SharedPreferencesPlugin",
+  "sqflite_android": "com.tekartik.sqflite.SqflitePlugin",
+  "url_launcher_android": "io.flutter.plugins.urllauncher.UrlLauncherPlugin",
+  "webview_flutter_android": "io.flutter.plugins.webviewflutter.WebViewFlutterPlugin"
+}

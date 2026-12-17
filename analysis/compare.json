@@ -1,0 +1,55 @@
+{
+  "samples/original.apk": {
+    "package": "com.jinrisyxj.measure.xnme",
+    "version": "2.2.1",
+    "activity": "com.jinrisyxj.measure.xnme.MainActivity",
+    "permissions": 27,
+    "libraries": [
+      "libPglbizssdk_ml.so",
+      "libapp.so",
+      "libavmdl_lite.so",
+      "libdartjni.so",
+      "libdatastore_shared_counter.so",
+      "libdevInfo.so",
+      "libflutter.so",
+      "libmaparmor.so",
+      "libpanglearmor.so",
+      "libpangleflipped.so",
+      "libplt-base.so",
+      "libsgcore.so",
+      "libsls_producer.so",
+      "libti-monitor.so",
+      "libtobEmbedEncrypt.so",
+      "libtt_ugen_layout.so",
+      "libttmplayer_lite.so",
+      "libumeng-spy.so"
+    ],
+    "lib/arm64-v8a/libapp.so": "22576b5539f08da6d6a1425701a7a9e670b7791a0a5d4c4fc2a1af9a72479648",
+    "lib/arm64-v8a/libflutter.so": "d70bbedc2b157630f90123a32ca894a6fa1816ec10cda9f335bada0692b376ee",
+    "lib/armeabi-v7a/libapp.so": "dd953506245a92bd5f9529c849a2d8f39c1ebc4af43fa9a88e6f5d1167848732",
+    "lib/armeabi-v7a/libflutter.so": "f0d234bc9bee0cf4f52ebe2f162364baefbb2fe4539bd819515a44f7984be384"
+  },
+  "release/xnm-test.apk": {
+    "package": "com.jinrisyxj.measure.xnme",
+    "version": "2.2.1",
+    "activity": "com.jinrisyxj.measure.xnme.MainActivity",
+    "permissions": 16,
+    "libraries": [
+      "libmaparmor.so",
+      "libti-monitor.so",
+      "libumeng-spy.so",
+      "libsls_producer.so",
+      "libapp.so",
+      "libflutter.so",
+      "libdartjni.so",
+      "libplt-base.so",
+      "libdatastore_shared_counter.so",
+      "libsgcore.so",
+      "libdevInfo.so"
+    ],
+    "lib/arm64-v8a/libapp.so": "22576b5539f08da6d6a1425701a7a9e670b7791a0a5d4c4fc2a1af9a72479648",
+    "lib/arm64-v8a/libflutter.so": "d70bbedc2b157630f90123a32ca894a6fa1816ec10cda9f335bada0692b376ee",
+    "lib/armeabi-v7a/libapp.so": "dd953506245a92bd5f9529c849a2d8f39c1ebc4af43fa9a88e6f5d1167848732",
+    "lib/armeabi-v7a/libflutter.so": "f0d234bc9bee0cf4f52ebe2f162364baefbb2fe4539bd819515a44f7984be384"
+  }
+}
