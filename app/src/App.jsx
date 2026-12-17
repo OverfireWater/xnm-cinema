@@ -47,6 +47,7 @@ import Browse from "./Browse";
 import programs from "./programs.json";
 import classics from "./classics.json";
 import xianni from "./xianni.json";
+import zhetian from "./zhetian.json";
 import Downloads from "./Downloads";
 import {
   channels,
@@ -105,6 +106,7 @@ export default function App() {
     ...imports,
     ...classics,
     xianni,
+    zhetian,
     ...catalog,
     ...films,
     ...channels,

@@ -1,0 +1,21 @@
+import { chromium } from "playwright-core";
+const url = process.env.BASE_URL || "http://127.0.0.1:5173/";
+const browser = await chromium.launch({ channel: "chrome" });
+const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+await page.goto(url, { waitUntil: "networkidle" });
+await page.getByPlaceholder(/搜索片名/).fill("遮天");
+await page.waitForTimeout(800);
+const cards = await page.getByLabel(/播放 遮天$/).count();
+if (!cards) throw new Error("没有搜到遮天");
+await page.getByLabel("播放 遮天").first().click();
+await page.waitForTimeout(4000);
+const ok = await page.evaluate(() => {
+  const v = document.querySelector("video");
+  return v ? { t: v.currentTime, d: v.duration } : null;
+});
+console.log("cards", cards, "player", ok);
+if (!ok || ok.t < 0.5) throw new Error("遮天未播放");
+await page.getByLabel(/选集|第02集/).first().click().catch(() => {});
+await page.waitForTimeout(2500);
+console.log("PASS 遮天 search and playback");
+await browser.close();
