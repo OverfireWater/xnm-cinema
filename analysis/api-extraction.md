@@ -72,3 +72,9 @@ Content-Type: text/plain
 - 已用已知明文（`{"method":"video_detail`）对 dump.bin、dump2.bin、libapp 运行时内存、启动阶段 Dart 堆做逐字节 16/24/32 字节 AES 密钥暴力扫描（含 IV 前置/后置两种布局，含 PKCS7 校验），无命中。
 - 已穷举 `sign_md5`、APK 证书摘要、请求头字段、请求 JSON 字段、`xddappsecretkey+编号`、响应尾部编号等常见单/双/三段 MD5/SHA1/SHA256 派生，均无命中。
 - 下一步方向：定位 Dart AOT 加密函数的密钥加载点；或用 gdbserver RSP 在请求加密瞬间抓取关键内存/AES 轮密钥。当前已保留脚本：`tools/brute_pad.c`、`tools/brute_key.c`、`tools/rsp_client.py`。
+### 复刻现状（第二轮收尾）
+
+- 原版 `/logs` 请求明文已知（例如 `video_detail`），其字段可作为实现搜索/详情的模板；`sign_md5` 即原版 APK 证书 MD5，字典字段名（`vod_id`/`vod_name`/`vod_pic`/`type_id`/`vod_remarks`/`vod_year`/`vod_area`/`vod_actor` 等）来自原版 Dart 堆，说明服务端返回标准苹果 CMS 风格数据。
+- 请求加密为 AES/CBC/PKCS7 + 16 字节 IV 前置（base64url），但密钥尚未恢复；已排除：内存中任意 16/24/32 字节窗口、常见 MD5/SHA 派生、`xddappsecretkey` 编号、签名/APK/设备字段组合。
+- 在原版中搜索「斗罗大陆」可得到 6 条结果（斗罗大陆II绝世唐门、斗罗大陆、斗罗大陆2：绝世唐门、斗罗大陆之燃魂战、斗罗大陆剧场版剑道尘心、斗罗大陆），说明原版接口稳定可用；本地复刻仍需密钥或对等数据通道。
+- 已排除的替代通道：Flutter 语义树（`uiautomator` 只能拿到输入框）、Frida Gadget（在 ndk_translation 下不监听 TCP）、`gdbserver`（i686 版本不兼容 arm32 目标）、内存扫描器注入（原版启动后短时正常退出）。
