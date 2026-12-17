@@ -55,7 +55,7 @@ public final class MainActivity extends Activity {
                     String text = uri.getQueryParameter("text");
                     if(text != null && text.length() <= 4096) startActivity(Intent.createChooser(
                             new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,text),"分享影片"));
-                } else if ("creativecommons.org".equals(uri.getHost()) || "images.nasa.gov".equals(uri.getHost())) {
+                } else if ("https".equals(uri.getScheme()) && java.util.Arrays.asList("creativecommons.org","images.nasa.gov","www.bilibili.com","v.youku.com","v.qq.com","so.iqiyi.com","commons.wikimedia.org").contains(uri.getHost())) {
                     try {startActivity(new Intent(Intent.ACTION_VIEW,uri));} catch(ActivityNotFoundException e){toast("未安装浏览器");}
                 } else download(uri);
                 return true;

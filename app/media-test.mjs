@@ -8,6 +8,7 @@ try {
   p.setDefaultTimeout(12000);
   await p.goto(url);
   const click = (name) => p.getByRole("button", { name }).first().click();
+  await p.getByRole("searchbox").fill("辛特尔");
   await click("播放 辛特尔");
   const download = p.waitForEvent("download");
   await p.getByRole("link", { name: "下载" }).click();
@@ -29,6 +30,7 @@ try {
   console.log("PASS local and HTTP download");
   await click("关闭");
   await p.getByRole("menuitem", { name: "首页" }).click();
+  await p.getByRole("searchbox").fill("钢铁之泪");
   await click("播放 钢铁之泪");
   await p.waitForFunction(
     () => document.querySelector("video")?.currentTime > 0.25,

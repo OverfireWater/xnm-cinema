@@ -21,7 +21,7 @@ final class LocalAssets {
 
     static String path(Uri uri) {
         String path = uri.getPath();
-        if (path == null || path.contains("..") || !path.matches("/(index\\.html|(?:assets|media)/[\\w./-]+)"))
+        if (path == null || path.contains("..") || !path.matches("/(index\\.html|(?:assets|media|posters)/[\\w./-]+)"))
             throw new IllegalArgumentException();
         return path.substring(1);
     }

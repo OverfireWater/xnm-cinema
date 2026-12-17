@@ -5,23 +5,23 @@ import { ConfigProvider, App as AntApp, theme } from "antd";
 import zhCN from "antd/locale/zh_CN";
 import "antd/dist/reset.css";
 import App from "./App";
-const background = "#0c1010";
+const background = "#f8f9f8";
 const design = {
-  algorithm: theme.darkAlgorithm,
+  algorithm: theme.defaultAlgorithm,
   token: {
-    colorPrimary: "#d9fa68",
-    colorLink: "#d9fa68",
+    colorPrimary: "#29854a",
+    colorLink: "#29854a",
     colorBgLayout: background,
-    colorBgContainer: "#171f1d",
+    colorBgContainer: "#ffffff",
     borderRadius: 12,
     fontSize: 15,
   },
   components: {
-    Button: { primaryColor: "#151914", autoInsertSpace: false },
-    Layout: { headerBg: background, footerBg: background },
+    Button: { primaryColor: "#ffffff", autoInsertSpace: false },
+    Layout: { headerBg: background, footerBg: "#fff" },
     Menu: {
-      itemBg: background,
-      horizontalItemSelectedColor: "#d9fa68",
+      itemBg: "transparent",
+      horizontalItemSelectedColor: "#29854a",
       itemPaddingInline: 12,
     },
     Card: { borderRadiusLG: 14 },

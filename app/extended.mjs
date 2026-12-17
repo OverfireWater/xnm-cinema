@@ -19,6 +19,7 @@ async function playing(p) {
 async function watch(name) {
   const p = await visit();
   try {
+    await p.getByRole("searchbox").fill(name);
     await p.getByRole("button", { name: "播放 " + name, exact: true }).click();
     await playing(p);
     console.log(
@@ -36,6 +37,7 @@ async function watch(name) {
 async function cache() {
   const p = await visit();
   const click = (name) => p.getByRole("button", { name }).first().click();
+  await p.getByRole("searchbox").fill("辛特尔");
   await click("播放 辛特尔");
   await playing(p);
   await click("离线缓存");
@@ -53,6 +55,7 @@ async function cache() {
 }
 try {
   await Promise.all([
+    watch("地道战"),
     watch("DW English"),
     watch("Al Jazeera Arabic"),
     watch("从轨道看地球 2013"),

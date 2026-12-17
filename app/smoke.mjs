@@ -38,11 +38,27 @@ try {
       () => document.querySelector("video")?.currentTime > 0.12,
     );
   await p.goto(url);
-  await p.getByRole("button", { name: "立即播放" }).first().waitFor();
+  await p.getByRole("button", { name: "用户使用手册" }).first().waitFor();
   await p.waitForLoadState("networkidle");
-  await p.screenshot({ path: "../analysis/home.png", fullPage: true });
+  await p.screenshot({ path: "../analysis/home.png", fullPage: false });
+  const names = await p
+    .locator('button[aria-label^="查看 "]')
+    .evaluateAll((items) => items.slice(0, 3).map((i) => i.ariaLabel));
+  assert.deepEqual(names, ["查看 云初令", "查看 此刻的生活", "查看 疾风劲草"]);
+  await click("查看 此刻的生活");
+  assert.match(
+    await p.getByRole("link", { name: "前往腾讯视频" }).getAttribute("href"),
+    /^https:\/\/v.qq.com/,
+  );
+  await click("关闭");
+  await click("更多连续剧");
+  assert.equal(await p.locator('button[aria-label^="查看 "]').count(), 30);
+  await p.locator(".ant-pagination-next").click();
+  assert.equal(await p.locator('button[aria-label^="查看 "]').count(), 30);
+  await p.getByRole("tab", { name: "首页", exact: true }).click();
+  await p.getByRole("searchbox").fill("辛特尔");
   await click("收藏");
-  await click("立即播放");
+  await click("播放 辛特尔");
   await running();
   await p.locator("video").evaluate((v) => {
     v.currentTime = 8;
@@ -100,13 +116,13 @@ try {
   await p.evaluate(() => localStorage.clear());
   await p.setViewportSize({ width: 390, height: 844 });
   await p.reload();
-  await p.getByRole("button", { name: "立即播放" }).first().waitFor();
+  await p.getByRole("button", { name: "用户使用手册" }).first().waitFor();
   await p.waitForLoadState("networkidle");
   assert.equal(
     await p.evaluate(() => document.documentElement.scrollWidth),
     390,
   );
-  await p.screenshot({ path: "../analysis/mobile.png", fullPage: true });
+  await p.screenshot({ path: "../analysis/mobile.png", fullPage: false });
   assert.deepEqual(errors, []);
   console.log(
     "PASS",

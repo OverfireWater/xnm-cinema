@@ -6,7 +6,6 @@ import {
   Typography,
   Input,
   Button,
-  Carousel,
   Flex,
   Space,
   Card,
@@ -43,6 +42,9 @@ import {
 } from "@ant-design/icons";
 import Community from "./Community";
 import { account, request, mediaKey } from "./sync";
+import Browse from "./Browse";
+import programs from "./programs.json";
+import classics from "./classics.json";
 import Downloads from "./Downloads";
 import {
   channels,
@@ -93,7 +95,17 @@ export default function App() {
     [files, load] = useState([]);
   const [sub, subscribe] = persistent("subscription", "");
   const [busy, working] = useState(false);
-  const all = [...catalog, ...films, ...channels, ...files, ...imports];
+  const [detail, setDetail] = useState(null);
+  const all = [
+    ...programs.slice(0, 3),
+    ...files,
+    ...imports,
+    ...classics,
+    ...catalog,
+    ...films,
+    ...channels,
+    ...programs.slice(3),
+  ];
   React.useEffect(() => {
     window.xnmBack = () => {
       const modal = [
@@ -188,6 +200,10 @@ export default function App() {
   }
   const recorded = React.useRef(false);
   function openItem(x) {
+    if (x.link) {
+      setDetail(x);
+      return;
+    }
     recorded.current = false;
     play(x);
   }
@@ -217,6 +233,7 @@ export default function App() {
     go(i);
     search("");
     filter("全部");
+    window.scrollTo(0, 0);
   }
   function close() {
     if (active?.offline) URL.revokeObjectURL(active.episodes[0].url);
@@ -233,9 +250,10 @@ export default function App() {
     const liked = stars.includes(x.id);
     return (
       <Button
+        size="small"
         shape="circle"
         aria-label={liked ? "取消收藏" : "收藏"}
-        type={liked ? "primary" : "default"}
+        type={liked ? "primary" : "text"}
         icon={liked ? <HeartFilled /> : <HeartOutlined />}
         onClick={() => toggle(x)}
       />
@@ -286,7 +304,7 @@ export default function App() {
       selectable
       selectedKeys={[String(page === 0 || page === 7 || page === 4 ? page : 5)]}
       onClick={({ key }) => nav(Number(key))}
-      items={[0, 7, 4, 5].map((i) => ({
+      items={[0, 4, 5].map((i) => ({
         label: mobile ? (
           <Flex
             vertical
@@ -301,7 +319,7 @@ export default function App() {
           sections[i]
         ),
         icon: mobile ? null : icons[i],
-        style: mobile ? { width: "24%", padding: "0 3px" } : undefined,
+        style: mobile ? { width: "32%", padding: "0 3px" } : undefined,
         key: String(i),
       }))}
       style={{
@@ -345,45 +363,84 @@ export default function App() {
     return Upload.LIST_IGNORE;
   };
   return (
-    <Layout style={{ minHeight: "100dvh" }}>
+    <Layout
+      style={{
+        minHeight: "100vh",
+        background:
+          "linear-gradient(180deg,transparent,#f8f9f8) top / 100% 168px no-repeat,linear-gradient(117deg,#dcffdc,#e4f3fa) top / 100% 168px no-repeat,#f8f9f8",
+      }}
+    >
       <Layout.Header
-        style={{ height: "auto", padding: "18px 5%", lineHeight: "normal" }}
+        style={{
+          height: "auto",
+          padding: mobile ? "16px 4% 0" : "18px 5% 4px",
+          background: "transparent",
+          lineHeight: "normal",
+        }}
       >
-        <Flex align="center" wrap gap={16} justify="space-between">
-          <Space>
-            <Avatar
-              size={36}
-              style={{ background: "#d9fa68", color: "#151914" }}
-              icon={<PlayCircleFilled />}
-            />
-            <Title level={4} style={{ margin: 0 }}>
-              柠檬放映室
-            </Title>
-          </Space>
-          {!mobile && navigation}
+        <Flex align="center" gap={mobile ? 2 : 18}>
+          {!mobile && (
+            <>
+              <Space>
+                <Avatar
+                  style={{ background: "#34543f", color: "#bcff69" }}
+                  icon={<PlayCircleFilled />}
+                />
+                <Title level={4} style={{ margin: 0 }}>
+                  柠檬放映室
+                </Title>
+              </Space>
+              {navigation}
+            </>
+          )}
           <Input
             size="large"
             type="search"
             prefix={<SearchOutlined />}
-            placeholder="搜索片名或类型"
+            placeholder="请输入关键字"
             value={query}
             allowClear
-            onChange={(e) => search(e.target.value)}
-            style={{ width: mobile ? "100%" : 210, order: mobile ? 3 : 0 }}
+            onChange={(e) => {
+              if (page === 6) go(0);
+              search(e.target.value);
+            }}
+            style={{
+              width: mobile ? "100%" : 360,
+              borderRadius: 30,
+              border: 0,
+              background: "#ffffffba",
+            }}
           />
           <Button
-            type="primary"
+            type="text"
+            shape="circle"
             size="large"
+            aria-label="打开下载"
+            icon={<DownloadOutlined />}
+            onClick={() => nav(6)}
+          />
+          <Button
+            type="text"
+            shape="circle"
+            size="large"
+            aria-label="打开历史"
+            icon={<HistoryOutlined />}
+            onClick={() => nav(2)}
+          />
+          <Button
+            type={mobile ? "text" : "primary"}
+            size="large"
+            aria-label="添加"
             icon={<PlusOutlined />}
             onClick={() => add(true)}
           >
-            添加
+            {!mobile && "添加"}
           </Button>
         </Flex>
       </Layout.Header>
       <Layout.Content
         style={{
-          width: "90%",
+          width: mobile ? "92%" : "90%",
           maxWidth: 1600,
           margin: "4px auto",
           paddingBottom: mobile ? 74 : 0,
@@ -408,205 +465,175 @@ export default function App() {
             </Flex>
           </Card>
         )}
-        {front && (
-          <Carousel arrows={!mobile} draggable>
-            {catalog.map((x, i) => (
-              <div key={x.id}>
-                <Card
-                  variant="borderless"
-                  styles={{
-                    body: {
-                      padding: mobile ? "100px 24px 46px" : "5% 7%",
-                      background: `linear-gradient(${mobile ? "0deg" : "90deg"}, #091211 1%, #091211be 32%,transparent 95%),url(${x.banner || x.art}) center / cover`,
-                      borderRadius: 20,
-                    },
-                  }}
-                >
-                  <Flex vertical gap={12} style={{ maxWidth: 450 }}>
-                    <Text style={{ color: "#d9fa68", letterSpacing: 3 }}>
-                      今日精选　/　0{i + 1}
-                    </Text>
-                    <Title style={{ margin: 0, fontSize: mobile ? 40 : 62 }}>
-                      {x.title}
-                    </Title>
-                    <Space wrap>
-                      <Text strong>{x.en}</Text>
-                      <Tag>{x.year}</Tag>
-                      <Tag>{x.genre}</Tag>
-                    </Space>
-                    <Paragraph style={{ minHeight: 44 }}>{x.desc}</Paragraph>
-                    <Space size="middle">
-                      <Button
-                        type="primary"
-                        size="large"
-                        icon={<PlayCircleFilled />}
-                        onClick={() => openItem(x)}
-                      >
-                        立即播放
-                      </Button>
-                      {fav(x)}
-                    </Space>
-                  </Flex>
-                </Card>
-              </div>
-            ))}
-          </Carousel>
-        )}
-        <Flex align="center" wrap gap={18} style={{ margin: "28px 0 18px" }}>
-          <Title level={4} style={{ margin: 0 }}>
-            {query
-              ? "搜索结果"
-              : page === 5
-                ? "继续观看"
-                : page === 4
-                  ? shared && account()
-                    ? "共享播放排行"
-                    : "本机播放排行"
-                  : page
-                    ? sections[page]
-                    : "全部影片"}
-          </Title>
-          {page === 4 && account() && (
-            <Segmented
-              value={shared ? "共享" : "本机"}
-              options={["本机", "共享"]}
-              onChange={(v) => setShared(v === "共享")}
-            />
-          )}
-          {page === 4 && (
-            <Segmented
-              options={["本周热播", "本月热播", "总排行"]}
-              value={period}
-              onChange={periodChange}
-            />
-          )}
-          {!page && (
-            <Segmented
-              options={["全部", ...new Set(all.map((x) => x.genre))]}
-              value={genre}
-              onChange={filter}
-              style={{ maxWidth: "100%", overflowX: "auto" }}
-            />
-          )}
-        </Flex>
-        {page === 6 && <Downloads play={openItem} />}
-        {page === 3 && sub && (
-          <Space wrap style={{ marginBottom: 16 }}>
-            <Button loading={busy} onClick={() => refreshFeed(sub)}>
-              刷新订阅
-            </Button>
-            <Button onClick={() => subscribe("")}>忘记订阅地址</Button>
-          </Space>
-        )}
-        <Row gutter={[16, 20]}>
-          {visible.map((x, rank) => {
-            const r = history[x.id];
-            return (
-              <Col xs={12} md={8} xxl={6} key={x.id}>
-                <Card
-                  hoverable
-                  styles={{ body: { padding: mobile ? 10 : 16 } }}
-                  cover={
-                    <Button
-                      type="text"
-                      aria-label={"播放 " + x.title}
-                      onClick={() => openItem(x)}
-                      style={{
-                        height: CSS.supports("aspect-ratio: 1")
-                          ? "auto"
-                          : "25vw",
-                        aspectRatio: "16/9",
-                        width: "100%",
-                        overflow: "hidden",
-                        padding: 0,
-                        border: 0,
-                        borderRadius: "14px 14px 0 0",
-                      }}
-                    >
-                      {x.art ? (
-                        <Image
-                          preview={false}
-                          src={x.art}
-                          alt=""
-                          width="100%"
-                          styles={{
-                            image: {
-                              objectFit: "cover",
-                              aspectRatio: "16/9",
-                              transform: "scale(1.22)",
-                            },
-                          }}
-                        />
-                      ) : (
-                        <VideoCameraOutlined style={{ fontSize: 40 }} />
-                      )}
-                    </Button>
-                  }
-                >
-                  {page === 4 && (
-                    <Tag color="lime">
-                      #{rank + 1} · 播放 {score(x.id)} 次
-                    </Tag>
-                  )}
-                  <Flex align="center" justify="space-between" gap={4}>
-                    <Text strong ellipsis={{ tooltip: x.title }}>
-                      {x.title}
-                    </Text>
-                    <Space size={3}>
-                      {fav(x)}
-                      {(page === 2 || page === 3) && (
-                        <Button
-                          shape="circle"
-                          aria-label="移除"
-                          icon={<DeleteOutlined />}
-                          onClick={() => remove(x)}
-                        />
-                      )}
-                    </Space>
-                  </Flex>
-                  <Text
-                    type="secondary"
-                    ellipsis
-                    style={{ width: "100%", marginTop: 6 }}
-                  >
-                    {r
-                      ? `已看 ${clock(r.time)} · ${x.episodes[r.index]?.name || ""}`
-                      : x.local
-                        ? "本地文件"
-                        : x.genre +
-                          " · " +
-                          x.episodes.map((e) => e.name).join(" / ")}
-                  </Text>
-                  {r?.duration > 0 && (
-                    <Progress
-                      size="small"
-                      showInfo={false}
-                      percent={(r.time / r.duration) * 100}
-                    />
-                  )}
-                </Card>
-              </Col>
-            );
-          })}
-        </Row>
-        {page !== 6 && !visible.length && (
-          <Empty
-            style={{ marginTop: 70 }}
-            description={
-              query
-                ? "没有匹配影片"
-                : [
-                    "暂无影片",
-                    "点击爱心收藏喜欢的影片",
-                    "播放后将在这里记录进度",
-                    "添加本地视频或导入播放列表",
-                    "当前时段还没有播放记录",
-                    "播放后可在此继续观看",
-                    "暂无缓存",
-                    "请导入直播频道",
-                  ][page]
-            }
+        {!page ? (
+          <Browse
+            {...{ all, genre, filter, query, search, openItem, fav, add }}
           />
+        ) : (
+          <>
+            <Flex
+              align="center"
+              wrap
+              gap={18}
+              style={{ margin: "28px 0 18px" }}
+            >
+              <Title level={4} style={{ margin: 0 }}>
+                {query
+                  ? "搜索结果"
+                  : page === 5
+                    ? "继续观看"
+                    : page === 4
+                      ? shared && account()
+                        ? "共享播放排行"
+                        : "本机播放排行"
+                      : page
+                        ? sections[page]
+                        : "全部影片"}
+              </Title>
+              {page === 4 && account() && (
+                <Segmented
+                  value={shared ? "共享" : "本机"}
+                  options={["本机", "共享"]}
+                  onChange={(v) => setShared(v === "共享")}
+                />
+              )}
+              {page === 4 && (
+                <Segmented
+                  options={["本周热播", "本月热播", "总排行"]}
+                  value={period}
+                  onChange={periodChange}
+                />
+              )}
+              {!page && (
+                <Segmented
+                  options={["全部", ...new Set(all.map((x) => x.genre))]}
+                  value={genre}
+                  onChange={filter}
+                  style={{ maxWidth: "100%", overflowX: "auto" }}
+                />
+              )}
+            </Flex>
+            {page === 6 && <Downloads play={openItem} />}
+            {page === 3 && sub && (
+              <Space wrap style={{ marginBottom: 16 }}>
+                <Button loading={busy} onClick={() => refreshFeed(sub)}>
+                  刷新订阅
+                </Button>
+                <Button onClick={() => subscribe("")}>忘记订阅地址</Button>
+              </Space>
+            )}
+            <Row gutter={[16, 20]}>
+              {visible.map((x, rank) => {
+                const r = history[x.id];
+                return (
+                  <Col xs={12} md={8} xxl={6} key={x.id}>
+                    <Card
+                      hoverable
+                      styles={{ body: { padding: mobile ? 10 : 16 } }}
+                      cover={
+                        <Button
+                          type="text"
+                          aria-label={(x.link ? "查看 " : "播放 ") + x.title}
+                          onClick={() => openItem(x)}
+                          style={{
+                            height: CSS.supports("aspect-ratio: 1")
+                              ? "auto"
+                              : "25vw",
+                            aspectRatio: "16/9",
+                            width: "100%",
+                            overflow: "hidden",
+                            padding: 0,
+                            border: 0,
+                            borderRadius: "14px 14px 0 0",
+                          }}
+                        >
+                          {x.art ? (
+                            <Image
+                              preview={false}
+                              src={x.art}
+                              alt=""
+                              width="100%"
+                              styles={{
+                                image: {
+                                  objectFit: "cover",
+                                  aspectRatio: "16/9",
+                                  transform: "scale(1.22)",
+                                },
+                              }}
+                            />
+                          ) : (
+                            <VideoCameraOutlined style={{ fontSize: 40 }} />
+                          )}
+                        </Button>
+                      }
+                    >
+                      {page === 4 && (
+                        <Tag color="lime">
+                          #{rank + 1} · 播放 {score(x.id)} 次
+                        </Tag>
+                      )}
+                      <Flex align="center" justify="space-between" gap={4}>
+                        <Text strong ellipsis={{ tooltip: x.title }}>
+                          {x.title}
+                        </Text>
+                        <Space size={3}>
+                          {fav(x)}
+                          {(page === 2 || page === 3) && (
+                            <Button
+                              shape="circle"
+                              aria-label="移除"
+                              icon={<DeleteOutlined />}
+                              onClick={() => remove(x)}
+                            />
+                          )}
+                        </Space>
+                      </Flex>
+                      <Text
+                        type="secondary"
+                        ellipsis
+                        style={{ width: "100%", marginTop: 6 }}
+                      >
+                        {r
+                          ? `已看 ${clock(r.time)} · ${x.episodes[r.index]?.name || ""}`
+                          : x.local
+                            ? "本地文件"
+                            : x.genre +
+                              " · " +
+                              (x.provider ||
+                                x.episodes.map((e) => e.name).join(" / "))}
+                      </Text>
+                      {r?.duration > 0 && (
+                        <Progress
+                          size="small"
+                          showInfo={false}
+                          percent={(r.time / r.duration) * 100}
+                        />
+                      )}
+                    </Card>
+                  </Col>
+                );
+              })}
+            </Row>
+            {page !== 6 && !visible.length && (
+              <Empty
+                style={{ marginTop: 70 }}
+                description={
+                  query
+                    ? "没有匹配影片"
+                    : [
+                        "暂无影片",
+                        "点击爱心收藏喜欢的影片",
+                        "播放后将在这里记录进度",
+                        "添加本地视频或导入播放列表",
+                        "当前时段还没有播放记录",
+                        "播放后可在此继续观看",
+                        "暂无缓存",
+                        "请导入直播频道",
+                      ][page]
+                }
+              />
+            )}
+          </>
         )}
         {front && (
           <Layout.Footer style={{ padding: "32px 0" }}>
@@ -646,6 +673,40 @@ export default function App() {
           {navigation}
         </Layout.Footer>
       )}
+      <Modal
+        title={detail?.title}
+        open={!!detail}
+        onCancel={() => setDetail(null)}
+        footer={null}
+      >
+        {detail && (
+          <Flex vertical gap={16}>
+            <Space>
+              <Tag>{detail.genre}</Tag>
+              <Tag>{detail.provider}</Tag>
+              {detail.status && <Tag>{detail.status}</Tag>}
+              {fav(detail)}
+            </Space>
+            {detail.desc && <Paragraph>{detail.desc}</Paragraph>}
+            <Text type="secondary">
+              {detail.provider.endsWith("搜索")
+                ? "此条仅有平台搜索入口，请在平台核对正片。"
+                : "在播放平台打开，是否需要会员或登录以平台为准。"}
+            </Text>
+            <Button
+              type="primary"
+              href={detail.link}
+              target={
+                navigator.userAgent.includes("XNMMobile") ? "_self" : "_blank"
+              }
+              rel="noreferrer"
+            >
+              前往{detail.provider}
+            </Button>
+            <Text copyable={{ text: detail.link }}>复制链接</Text>
+          </Flex>
+        )}
+      </Modal>
       {active && (
         <Player
           item={active}
