@@ -42,7 +42,7 @@ import {
 } from "@ant-design/icons";
 import Community from "./Community";
 import { account, request, mediaKey } from "./sync";
-import { splitSearch } from "./search";
+import { searchPrograms, splitSearch } from "./search";
 import Browse from "./Browse";
 import programs from "./programs.json";
 import classics from "./classics.json";
@@ -98,6 +98,7 @@ export default function App() {
   const [sub, subscribe] = persistent("subscription", "");
   const [busy, working] = useState(false);
   const [detail, setDetail] = useState(null);
+  const [searchHits, setSearchHits] = useState([]);
   const all = [
     ...programs.slice(0, 3),
     ...files,
@@ -220,25 +221,52 @@ export default function App() {
       message.info(`片单中没有第 ${episode} 集，已打开选集页`);
     play(selected < 0 ? x : { ...x, startIndex: selected });
   }
-  const visible = all.filter(
-    (x) =>
-      (!page ||
-        [
-          true,
-          stars.includes(x.id),
-          !!history[x.id],
-          !!x.local || imports.includes(x),
-          score(x.id) > 0,
-          !!history[x.id],
-          false,
-          x.live,
-        ][page]) &&
-      (genre === "全部" || genre === x.genre) &&
-      [x.title, x.en, x.genre]
-        .join(" ")
-        .toLowerCase()
-        .includes(query.trim().toLowerCase()),
-  );
+  React.useEffect(() => {
+    const term = query.trim();
+    if (!term) {
+      setSearchHits([]);
+      return;
+    }
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 2500);
+    fetch("/api/search?q=" + encodeURIComponent(term), {
+      signal: controller.signal,
+    })
+      .then((res) => (res.ok ? res.json() : { items: [] }))
+      .then((data) => setSearchHits((data.items || []).slice(0, 60)))
+      .catch(() => setSearchHits([]))
+      .finally(() => clearTimeout(timer));
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [query]);
+  const local = all.filter((x) => (genre === "全部" || genre === x.genre));
+  const matched = page
+    ? local.filter(
+        (x) =>
+          [
+            true,
+            stars.includes(x.id),
+            !!history[x.id],
+            !!x.local || imports.includes(x),
+            score(x.id) > 0,
+            !!history[x.id],
+            false,
+            x.live,
+          ][page] &&
+          [x.title, x.en, x.genre]
+            .join(" ")
+            .toLowerCase()
+            .includes(query.trim().toLowerCase()),
+      )
+    : searchPrograms(local, query);
+  const visible = searchHits.length
+    ? [
+        ...searchHits.filter((x) => !matched.some((y) => y.id === x.id)),
+        ...matched,
+      ]
+    : matched;
   if (page === 4) visible.sort((a, b) => score(b.id) - score(a.id));
   if (page === 2 || page === 5)
     visible.sort((a, b) => history[b.id].date - history[a.id].date);
