@@ -42,6 +42,7 @@ import {
 } from "@ant-design/icons";
 import Community from "./Community";
 import { account, request, mediaKey } from "./sync";
+import { splitSearch } from "./search";
 import Browse from "./Browse";
 import programs from "./programs.json";
 import classics from "./classics.json";
@@ -205,7 +206,17 @@ export default function App() {
       return;
     }
     recorded.current = false;
-    play(x);
+    const { episode } = splitSearch(query);
+    const selected = episode
+      ? x.episodes.findIndex(
+          (e) =>
+            Number(e.name.match(/^(?:第)?0*(\d+)(?:集|话|期|$)/)?.[1]) ===
+            episode,
+        )
+      : -1;
+    if (episode && selected < 0 && x.episodes.length > 1)
+      message.info(`片单中没有第 ${episode} 集，已打开选集页`);
+    play(selected < 0 ? x : { ...x, startIndex: selected });
   }
   const visible = all.filter(
     (x) =>
@@ -397,11 +408,13 @@ export default function App() {
             size="large"
             type="search"
             prefix={<SearchOutlined />}
-            placeholder="请输入关键字"
+            placeholder="搜索片名、拼音或集数"
             value={query}
             allowClear
             onChange={(e) => {
-              if (page === 6) go(0);
+              if (page) go(0);
+              filter("全部");
+              window.scrollTo(0, 0);
               search(e.target.value);
             }}
             style={{

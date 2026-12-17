@@ -5,7 +5,9 @@ export default function usePlayback(item, record, save) {
   const [video, attach] = useState(null);
   const [rate, setRate] = useState(1);
   const [route, setRoute] = useState(() => ({
-    index: item.episodes[record?.index] ? Number(record.index) : 0,
+    index:
+      item.startIndex ??
+      (item.episodes[record?.index] ? Number(record.index) : 0),
     line: 0,
     tried: [],
   }));

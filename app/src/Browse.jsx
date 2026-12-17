@@ -1,3 +1,4 @@
+import { searchPrograms } from "./search";
 import React, { useState } from "react";
 import {
   Button,
@@ -55,6 +56,7 @@ export default function Browse({
     [only, limit] = useState(false);
   React.useEffect(() => {
     go(1);
+    limit(false);
   }, [query, genre]);
   const home = genre === "全部" && !query.trim();
   const term = query.trim().toLowerCase();
@@ -69,14 +71,9 @@ export default function Browse({
     g === "站内播放"
       ? !x.link
       : g === "全部" || (g === "直播" ? x.live : x.genre === g);
-  const matches = all.filter(
-    (x) =>
-      inCategory(x, genre) &&
-      (!only || !x.link) &&
-      [x.title, x.en, x.genre, x.provider, x.year]
-        .join(" ")
-        .toLowerCase()
-        .includes(term),
+  const matches = searchPrograms(
+    all.filter((x) => (term || inCategory(x, genre)) && (!only || !x.link)),
+    term,
   );
   const current = Math.min(page, Math.max(1, Math.ceil(matches.length / 30)));
   const manual = (
