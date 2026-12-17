@@ -54,3 +54,21 @@ Content-Type: text/plain
 1. 业务 RPC `/logs` 的请求加密与响应解密尚未还原，因此首页、分类、搜索等动态接口还没有接到 React 客户端；当前《仙逆》数据是从原版运行内存提取后随包分发，不会跟随服务端更新。
 2. 下一步：在 Dart AOT 中定位加解密函数/密钥派生（或 hook 解密入口拿到明文与密钥），再接入 `/logs` RPC；这样可实时拉取搜索、分类、详情与播放源。
 3. 播放地址可能随 CDN 轮换/过期，后续可接原版解析接口 `/xmy?url=` 刷新。
+## 请求/响应结构补充（第二轮）
+
+### 请求体
+
+- 所有 `/logs` POST 请求体为 base64url 文本，解码后长度是 16 字节整数倍（观测：96/80/112/128/160/288/544）。
+- 结合内存中保留的明文 `{"method":"video_detail","data":{"id":267857,"sign_md5":"1dda11e52ac41872c38e906c12f8d67c","apk_path":"/data/app/.../base.apk","apk_length":44084746,"token":""},"csrf":1797520461141}`（257 字节），与抓包中 384 字符请求体对应：257 + PKCS7 填充 15 = 272 字节密文，再前置 16 字节随机 IV = 288 字节。结论：请求加密大概率为 `AES/CBC/PKCS7`，正文格式为 `base64url(IV(16) + ciphertext)`。
+- 请求 JSON 字段：`method`、`data`、`csrf`；`data` 含 `id`、`sign_md5`、`apk_path`、`apk_length`、`token`。
+- `sign_md5` 已确认等于 APK 内 `META-INF/CERT.RSA` 的 MD5（`1dda11e52ac41872c38e906c12f8d67c`），即服务端用它识别原版签名。
+
+### 响应体
+
+- 响应仍是 `base64url(长度表) + base64url(密文) + base64url("xddappsecretkeyNNN")`；密文长度（4332/409 等）不是 16 字节整数倍，说明响应加密尚未确认为请求同一套 AES/CBC，可能为流密码、分组模式混合或自定义封装。
+
+### 密钥恢复进展
+
+- 已用已知明文（`{"method":"video_detail`）对 dump.bin、dump2.bin、libapp 运行时内存、启动阶段 Dart 堆做逐字节 16/24/32 字节 AES 密钥暴力扫描（含 IV 前置/后置两种布局，含 PKCS7 校验），无命中。
+- 已穷举 `sign_md5`、APK 证书摘要、请求头字段、请求 JSON 字段、`xddappsecretkey+编号`、响应尾部编号等常见单/双/三段 MD5/SHA1/SHA256 派生，均无命中。
+- 下一步方向：定位 Dart AOT 加密函数的密钥加载点；或用 gdbserver RSP 在请求加密瞬间抓取关键内存/AES 轮密钥。当前已保留脚本：`tools/brute_pad.c`、`tools/brute_key.c`、`tools/rsp_client.py`。
