@@ -12,19 +12,19 @@ import {
   Switch,
 } from "antd";
 import {
-  PlayCircleFilled,
   DownloadOutlined,
   HistoryOutlined,
   SearchOutlined,
   FolderOpenOutlined,
   UploadOutlined,
+  CloudDownloadOutlined,
 } from "@ant-design/icons";
 import Browse, { GENRES } from "./Browse";
 import { parseList, persistent, source } from "./library";
 import classics from "./classics.json";
 import xianni from "./xianni.json";
 import zhetian from "./zhetian.json";
-import { channels, films, catalog } from "./library";
+import { films, catalog } from "./library";
 import Downloads from "./Downloads";
 import Player from "./Player";
 import { account } from "./sync";
@@ -33,7 +33,7 @@ import {
   toLines as xnmLines,
   resolvePlayUrl as xnmResolve,
 } from "./xnmCrypto";
-import { SectionHeader, TabBar, IcpFooter, Poster, pic } from "./ui";
+import { TabBar, IcpFooter, Poster } from "./ui";
 import SearchPage from "./pages/SearchPage";
 import DetailPage from "./pages/DetailPage";
 import ProfilePage from "./pages/ProfilePage";
@@ -42,14 +42,9 @@ import RankingPage from "./pages/RankingPage";
 
 const { Text, Paragraph } = Typography;
 
-const BASE = [
-  ...classics,
-  xianni,
-  zhetian,
-  ...catalog,
-  ...films,
-  ...channels,
-];
+const APP_VERSION = "2.3.0";
+
+const BASE = [...classics, xianni, zhetian, ...catalog, ...films];
 
 export default function App() {
   const { message } = AntApp.useApp();
@@ -72,6 +67,7 @@ export default function App() {
   const [showSettings, setShowSettings] = useState(false);
   const [full, setFull] = useState(false);
   const [period, setPeriod] = useState("本周热播");
+  const [showUpdate, setShowUpdate] = useState(false);
 
   const [active, play] = useState(null);
   const [resolving, setResolving] = useState("");
@@ -534,12 +530,13 @@ export default function App() {
   const overlayPlayer = active && route !== "detail" ? playerNode : null;
 
   return (
-    <div className="xnm-app" style={showTab ? undefined : { paddingBottom: 26 }}>
-      {showTab ? (
+    <div className={"xnm-app" + (showTab ? "" : " no-tab")}>
+      <aside className="xnm-side">
         <header className="xnm-head">
           <div className="xnm-head-row">
             <span className="xnm-brand">
-              <PlayCircleFilled style={{ fontSize: 18, color: "#1faa4b" }} /> 小柠檬
+              <img className="xnm-logo" src="/logo.png" alt="" />
+              小柠檬
             </span>
             <button
               className="xnm-searchbtn"
@@ -566,25 +563,37 @@ export default function App() {
               <HistoryOutlined />
             </button>
           </div>
-          {route === "home" ? (
-            <div className="xnm-cats">
-              {GENRES.map((g) => (
-                <button
-                  key={g}
-                  type="button"
-                  className={"xnm-cat" + (genre === g ? " on" : "")}
-                  onClick={() => {
-                    setGenre(g);
-                    window.scrollTo(0, 0);
-                  }}
-                >
-                  {g}
-                </button>
-              ))}
-            </div>
-          ) : null}
+          <div className={"xnm-cats" + (route === "home" ? "" : " home-hidden")}>
+            {GENRES.map((g) => (
+              <button
+                key={g}
+                type="button"
+                className={"xnm-cat" + (genre === g ? " on" : "")}
+                onClick={() => {
+                  setGenre(g);
+                  if (route !== "home") nav("home");
+                  else window.scrollTo(0, 0);
+                }}
+              >
+                {g}
+              </button>
+            ))}
+          </div>
         </header>
-      ) : null}
+        <TabBar
+          active={route === "me" ? "me" : route === "rank" ? "rank" : "home"}
+          onChange={nav}
+        />
+        <button
+          type="button"
+          className="xnm-side-version"
+          onClick={() => setShowUpdate(true)}
+        >
+          <CloudDownloadOutlined />
+          <span>版本更新</span>
+          <b>v{APP_VERSION}</b>
+        </button>
+      </aside>
 
       <main className="xnm-main">
         {route === "home" ? (
@@ -603,7 +612,7 @@ export default function App() {
 
         {route === "me" ? (
           <ProfilePage
-            name={account()?.name}
+            name={account()?.name || "柠檬汽水"}
             historyCount={historyRows.length}
             starCount={stars.length}
             downloadCount={0}
@@ -711,12 +720,6 @@ export default function App() {
       </main>
 
       <IcpFooter />
-      {showTab ? (
-        <TabBar
-          active={route === "me" ? "me" : route === "rank" ? "rank" : "home"}
-          onChange={nav}
-        />
-      ) : null}
 
       <Modal
         open={adding}
@@ -740,7 +743,6 @@ export default function App() {
                     {
                       title: title || link,
                       url: link,
-                      live: mode === "直播",
                       sources: backup
                         ? [
                             { name: "主线路", url: link },
@@ -757,7 +759,7 @@ export default function App() {
           }}
         >
           <Form.Item name="mode" initialValue="点播">
-            <Segmented options={["点播", "直播", "订阅"]} />
+            <Segmented options={["点播", "订阅"]} />
           </Form.Item>
           <Form.Item name="title" label="影片名称">
             <Input placeholder="可选" />
@@ -838,7 +840,29 @@ export default function App() {
             <Button onClick={() => localStorage.removeItem(HIST_KEY)}>清空搜索历史</Button>
           </div>
           <Paragraph type="secondary" style={{ margin: 0 }}>
-            版本 2.2.1 · 备案号 蜀ICP备2023033701号
+            {`版本 ${APP_VERSION} 无广告版 · 备案号 蜀ICP备2023033701号`}
+          </Paragraph>
+        </div>
+      </Modal>
+
+      <Modal
+        open={showUpdate}
+        onCancel={() => setShowUpdate(false)}
+        title="版本更新"
+        footer={null}
+      >
+        <div className="xnm-update">
+          <div className="xnm-update-row">
+            <span>当前版本</span>
+            <b>v{APP_VERSION} 无广告版</b>
+          </div>
+          <div className="xnm-update-row">
+            <span>最新版本</span>
+            <b>v{APP_VERSION}</b>
+          </div>
+          <div className="xnm-update-ok">已是最新版本</div>
+          <Paragraph type="secondary" style={{ margin: 0 }}>
+            PC 版更新：左侧导航、横排卡片、双板块详情页、播放器倍速 / 画中画 / 放大 / 全屏。
           </Paragraph>
         </div>
       </Modal>

@@ -1062,7 +1062,8 @@ body {
     left: 50%;
     right: auto;
     transform: translateX(-50%);
-    width: 980px;
+    width: 100%;
+    max-width: 980px;
     border: 1px solid #eceeef;
     border-bottom: 0;
     border-radius: 12px 12px 0 0;
@@ -1643,4 +1644,516 @@ body {
 .cm-send:disabled {
   background: #cfe9d6;
   cursor: default;
+}
+
+/* ==================================================================
+   PC 端布局（>=1024px）：左侧 tab 导航 + 内容区自适应 + 横排卡片
+   移动端保持原有顶部/底部导航与详情页排版
+   ================================================================== */
+.xnm-side {
+  display: contents;
+}
+.xnm-logo {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  object-fit: cover;
+  vertical-align: -5px;
+  margin-right: 2px;
+}
+.xnm-side-version {
+  display: none;
+}
+.profile-sub {
+  font-size: 12px;
+  color: #7c9a83;
+  margin-top: -2px;
+}
+.xnm-update {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 4px 0 2px;
+}
+.xnm-update-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+  color: #6a7075;
+  border-bottom: 1px dashed #eceeef;
+  padding-bottom: 10px;
+}
+.xnm-update-row b {
+  color: #1f2123;
+  font-weight: 600;
+}
+.xnm-update-ok {
+  color: var(--xnm-green);
+  font-weight: 600;
+  font-size: 14px;
+}
+
+/* 放大（网页内全屏）模式 */
+.xp.is-zoom {
+  position: fixed;
+  inset: 0;
+  z-index: 190;
+  aspect-ratio: auto;
+  background: #000;
+}
+.xp.is-zoom video {
+  object-fit: contain;
+}
+
+@media (max-width: 1023.98px) {
+  .xnm-app.no-tab .xnm-head,
+  .xnm-app.no-tab .xnm-tabbar {
+    display: none;
+  }
+  .xnm-app.no-tab .xnm-icp {
+    margin-top: 0;
+  }
+  .xnm-cats.home-hidden {
+    display: none;
+  }
+}
+
+@media (min-width: 1024px) {
+  .xnm-app {
+    padding-left: 236px;
+    padding-bottom: 0;
+    min-height: 100vh;
+  }
+  .xnm-app.no-tab {
+    padding-bottom: 0;
+  }
+  .xnm-side {
+    position: fixed;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 236px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 18px 14px 14px;
+    background: #ffffff;
+    border-right: 1px solid #eef0f1;
+    z-index: 70;
+    overflow-y: auto;
+  }
+  .xnm-head {
+    position: static;
+    background: transparent;
+    padding: 0;
+    flex: 0 0 auto;
+  }
+  .xnm-head-row {
+    flex-wrap: wrap;
+    gap: 8px;
+    min-height: 0;
+  }
+  .xnm-brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 0 0 100%;
+    font-size: 19px;
+    color: #177a37;
+    padding: 2px 4px 8px;
+  }
+  .xnm-logo {
+    width: 30px;
+    height: 30px;
+    vertical-align: 0;
+    margin-right: 0;
+  }
+  .xnm-searchbtn {
+    flex: 1 1 100%;
+    height: 38px;
+    background: #f3f6f4;
+    box-shadow: none;
+    font-size: 13px;
+    padding: 0 12px;
+    border-radius: 10px;
+  }
+  .xnm-head .xnm-iconbtn {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    font-size: 18px;
+    background: #f3f6f4;
+  }
+  .xnm-cats {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    overflow: visible;
+    padding: 12px 0 0;
+    margin-top: 10px;
+    border-top: 1px solid #f2f3f4;
+  }
+  .xnm-cat {
+    width: 100%;
+    text-align: left;
+    padding: 10px 12px;
+    border-radius: 9px;
+    font-size: 14px;
+    color: #5f656b;
+  }
+  .xnm-cat:hover {
+    background: #f6f8f7;
+  }
+  .xnm-cat.on {
+    background: var(--xnm-green-soft);
+    color: #1faa4b;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .xnm-cat.on::after {
+    display: none;
+  }
+  .xnm-tabbar {
+    position: static;
+    left: auto;
+    right: auto;
+    bottom: auto;
+    transform: none;
+    width: auto;
+    height: auto;
+    margin-top: auto;
+    padding: 10px 0 0;
+    border: 0;
+    border-top: 1px solid #f2f3f4;
+    border-radius: 0;
+    background: transparent;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .xnm-tab {
+    flex: 0 0 auto;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 10px;
+    padding: 11px 12px;
+    border-radius: 9px;
+    font-size: 14px;
+    color: #5f656b;
+  }
+  .xnm-tab svg {
+    font-size: 20px;
+  }
+  .xnm-tab:hover {
+    background: #f6f8f7;
+  }
+  .xnm-tab.on {
+    background: var(--xnm-green-soft);
+    color: #1faa4b;
+    font-weight: 600;
+  }
+  .xnm-side-version {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    border: 0;
+    background: #f6f8f7;
+    border-radius: 9px;
+    padding: 10px 12px;
+    margin-top: 8px;
+    font-size: 13px;
+    color: #5f656b;
+    cursor: pointer;
+  }
+  .xnm-side-version:hover {
+    background: var(--xnm-green-soft);
+    color: #1faa4b;
+  }
+  .xnm-side-version b {
+    margin-left: auto;
+    font-size: 12px;
+    color: #8b9096;
+    font-weight: 500;
+  }
+
+  /* 主内容区 */
+  .xnm-main {
+    max-width: 1420px;
+    margin: 0 auto;
+    padding: 26px 34px 30px;
+  }
+  .xnm-section {
+    margin: 22px 0 12px;
+  }
+  .xnm-section h3 {
+    font-size: 19px;
+  }
+  .xnm-orders {
+    gap: 24px;
+    padding: 2px 2px 4px;
+  }
+  .xnm-order {
+    font-size: 14.5px;
+  }
+
+  /* 横排卡片 */
+  .xnm-grid,
+  .xnm-grid.wide {
+    grid-template-columns: repeat(auto-fill, minmax(216px, 1fr));
+    gap: 14px;
+  }
+  .xnm-grid .poster {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: #fff;
+    border-radius: 12px;
+    padding: 10px;
+    box-shadow: 0 1px 2px #00000008;
+    transition: box-shadow 0.18s, transform 0.18s;
+  }
+  .xnm-grid .poster:hover {
+    box-shadow: 0 8px 22px #1faa4b14;
+    transform: translateY(-1px);
+  }
+  .xnm-grid .poster-img {
+    flex: 0 0 84px;
+    width: 84px;
+    aspect-ratio: 3 / 4;
+    border-radius: 8px;
+  }
+  .xnm-grid .poster-title {
+    margin: 0;
+    flex: 1;
+    min-width: 0;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 22px;
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .xnm-grid .poster-sub {
+    font-size: 12px;
+    color: #9aa0a6;
+  }
+  .skel-grid {
+    grid-template-columns: repeat(auto-fill, minmax(216px, 1fr));
+    gap: 14px;
+  }
+  .skel-poster {
+    aspect-ratio: auto;
+    height: 132px;
+  }
+
+  /* 我的 */
+  .profile-head {
+    border-radius: 16px;
+    padding: 38px 20px 30px;
+  }
+  .profile-body {
+    max-width: 980px;
+  }
+  .func-grid {
+    gap: 18px 0;
+  }
+
+  /* PC 详情页：上板块（左播放 / 右信息）+ 下板块（选集 / 评论） */
+  .detail-page.pc {
+    padding-bottom: 20px;
+  }
+  .pc-detail-top {
+    display: grid;
+    grid-template-columns: minmax(0, 1.7fr) minmax(320px, 1fr);
+    gap: 22px;
+    align-items: start;
+  }
+  .pc-media {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: #0d0f0e;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 8px 28px #00000014;
+  }
+  .pc-media .detail-media {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    aspect-ratio: auto;
+    border-radius: 0;
+  }
+  .pc-media .detail-play span {
+    width: 72px;
+    height: 72px;
+    font-size: 32px;
+  }
+  .pc-info {
+    background: #fff;
+    border-radius: 14px;
+    padding: 20px 22px 22px;
+    box-shadow: 0 1px 2px #00000008;
+    min-width: 0;
+  }
+  .pc-title {
+    font-size: 26px;
+    line-height: 1.3;
+    white-space: normal;
+  }
+  .pc-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+    font-size: 12.5px;
+    color: #7c8288;
+  }
+  .pc-meta span {
+    background: #f5f6f7;
+    border-radius: 5px;
+    padding: 3px 8px;
+    line-height: 17px;
+  }
+  .pc-meta .pc-status {
+    background: var(--xnm-green-soft);
+    color: #1faa4b;
+    font-weight: 600;
+  }
+  .pc-info .detail-actions {
+    margin: 16px 0 6px;
+    gap: 8px;
+  }
+  .pc-info .detail-action {
+    background: #f7f8f8;
+    border-radius: 10px;
+    padding: 10px 0;
+  }
+  .pc-info .detail-action:hover {
+    background: var(--xnm-green-soft);
+    color: #1faa4b;
+  }
+  .pc-lines {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .pc-line {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    border: 1px solid #eceeef;
+    background: #fff;
+    border-radius: 9px;
+    padding: 8px 12px;
+    cursor: pointer;
+    font-size: 13px;
+    color: #3c4043;
+  }
+  .pc-line small {
+    font-size: 11px;
+    color: #9aa0a6;
+  }
+  .pc-line:hover {
+    border-color: #bfe5c9;
+  }
+  .pc-line.on {
+    border-color: var(--xnm-green);
+    background: var(--xnm-green-soft);
+    color: #1faa4b;
+    font-weight: 600;
+  }
+  .pc-line.on small {
+    color: #5a9a6c;
+  }
+  .pc-line-empty {
+    font-size: 13px;
+    color: #9aa0a6;
+  }
+  .pc-info .detail-desc {
+    line-height: 22px;
+  }
+
+  .pc-detail-bottom {
+    margin-top: 22px;
+    background: #fff;
+    border-radius: 14px;
+    padding: 4px 22px 20px;
+    box-shadow: 0 1px 2px #00000008;
+  }
+  .pc-tabs {
+    background: transparent;
+    border-bottom: 1px solid var(--xnm-line);
+    padding: 12px 0;
+  }
+  .pc-tabs .detail-tab {
+    font-size: 16px;
+  }
+  .pc-tabs .detail-tab.on {
+    font-size: 17px;
+  }
+  .pc-tab-note {
+    font-size: 12.5px;
+    color: #9aa0a6;
+  }
+  .pc-eps {
+    padding-top: 16px;
+  }
+  .pc-ep-grid {
+    display: grid;
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .pc-ep-grid .ep {
+    height: 44px;
+    font-size: 13px;
+  }
+  .pc-pager {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    margin-top: 18px;
+    font-size: 13px;
+    color: #8b9096;
+  }
+  .pc-page-btn {
+    border: 1px solid #e4e7e8;
+    background: #fff;
+    color: #3c4043;
+    border-radius: 8px;
+    padding: 7px 16px;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .pc-page-btn:hover:not(:disabled) {
+    border-color: var(--xnm-green);
+    color: var(--xnm-green);
+  }
+  .pc-page-btn:disabled {
+    color: #c3c7ca;
+    border-color: #f0f1f2;
+    cursor: default;
+  }
+  .pc-comments {
+    padding-top: 14px;
+  }
+
+  /* PC 页脚仍在内容区底部随滚动 */
+  .xnm-icp {
+    margin-top: 8px;
+    padding-bottom: 12px;
+  }
+}
+
+@media (min-width: 1400px) {
+  .pc-detail-top {
+    grid-template-columns: minmax(0, 1.8fr) minmax(360px, 1fr);
+  }
 }

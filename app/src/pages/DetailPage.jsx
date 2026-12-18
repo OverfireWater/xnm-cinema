@@ -17,6 +17,22 @@ import { pic } from "../ui";
 import { clock } from "../library";
 import Comments from "../Comments";
 
+/* PC 端断点：>=1024px 使用PC详情排版，移动端保持原布局 */
+function usePc() {
+  const [pc, setPc] = React.useState(
+    () => typeof window !== "undefined" && window.matchMedia("(min-width: 1024px)").matches,
+  );
+  React.useEffect(() => {
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const on = (e) => setPc(e.matches);
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
+  return pc;
+}
+
+const PC_PAGE = 50;
+
 export default function DetailPage({
   card,
   view,
@@ -42,18 +58,26 @@ export default function DetailPage({
   const [epsOpen, setEpsOpen] = useState(false);
   const [introOpen, setIntroOpen] = useState(false);
   const [full, setFull] = useState(false);
+  const [pcTab, setPcTab] = useState("eps");
+  const [epPage, setEpPage] = useState(1);
+  const pc = usePc();
 
   useEffect(() => {
     setTab("video");
     setIntroOpen(false);
     setEpsOpen(false);
-  }, [card?.id]);
+    setPcTab("eps");
+    setEpPage(1);
+  }, [card?.id, line]);
 
   useEffect(() => {
     localStorage.setItem("xnm.v1.danmu", danmu ? "on" : "off");
   }, [danmu]);
 
   const episodes = view?.lines?.[line]?.episodes || [];
+  const epPages = Math.max(1, Math.ceil(episodes.length / PC_PAGE));
+  const pageSafe = Math.min(epPage, epPages);
+  const pageEpisodes = episodes.slice((pageSafe - 1) * PC_PAGE, pageSafe * PC_PAGE);
   const current = Math.max(0, Math.min(record?.index ?? 0, Math.max(0, episodes.length - 1)));
   const watched = useMemo(() => {
     if (!record) return null;
@@ -122,309 +146,487 @@ export default function DetailPage({
       : "已完结");
   const currentIndex = player?.index ?? (watched ? watched.index : current);
 
-  return (
-    <div className="page-pad detail-page">
-      {/* 顶部视频区：内嵌播放 */}
-      <div className="detail-media">
-        {resolving ? (
-          <div className="detail-resolving">
-            <span className="spinner" />
-            <div>正在解析 {resolving}…</div>
+  const mediaNode = (
+    <div className="detail-media">
+      {resolving ? (
+        <div className="detail-resolving">
+          <span className="spinner" />
+          <div>正在解析 {resolving}…</div>
+        </div>
+      ) : null}
+      {playing && player ? (
+        player
+      ) : (
+        <>
+          {art ? <img alt="" src={art} /> : null}
+          <button className="detail-back" onClick={onBack} type="button" aria-label="返回">
+            <LeftOutlined />
+          </button>
+          <button
+            className="detail-play"
+            type="button"
+            aria-label="播放"
+            onClick={() => onPlay(watched ? watched.index : current)}
+          >
+            <span>
+              <PlayCircleFilled />
+            </span>
+          </button>
+        </>
+      )}
+    </div>
+  );
+
+  const actionsNode = (
+    <div className="detail-actions">
+      <button
+        type="button"
+        className="detail-action"
+        onClick={() => setLinesOpen(true)}
+        disabled={!Object.keys(v.lines || {}).length}
+      >
+        <RetweetOutlined />
+        换源
+      </button>
+      <button type="button" className="detail-action" onClick={() => onPlay(current)}>
+        <DownloadOutlined />
+        下载
+      </button>
+      <button type="button" className={"detail-action" + (liked ? " on" : "")} onClick={onFav}>
+        {liked ? <StarFilled /> : <StarOutlined />}
+        收藏
+      </button>
+      <button type="button" className="detail-action" onClick={share}>
+        <ShareAltOutlined />
+        分享
+      </button>
+    </div>
+  );
+
+  const infoNode = (
+    <>
+      <div className="info-title">作品信息</div>
+      <div className="info-grid">
+        <div>
+          <b>年代：</b>
+          {v.year || card?.year || "—"}
+        </div>
+        <div>
+          <b>地区：</b>
+          {v.area || card?.area || "—"}
+        </div>
+        <div>
+          <b>类型：</b>
+          {type || "—"}
+        </div>
+        <div>
+          <b>语言：</b>
+          {v.lang || card?.lang || "—"}
+        </div>
+      </div>
+
+      <div className="info-title">演职人员</div>
+      <div className="info-grid" style={{ gridTemplateColumns: "1fr" }}>
+        {v.director ? (
+          <div>
+            <b>导演：</b>
+            {v.director}
           </div>
         ) : null}
-        {playing && player ? (
-          player
-        ) : (
-          <>
-            {art ? <img alt="" src={art} /> : null}
-            <button className="detail-back" onClick={onBack} type="button" aria-label="返回">
-              <LeftOutlined />
-            </button>
-            <button
-              className="detail-play"
-              type="button"
-              aria-label="播放"
-              onClick={() => onPlay(watched ? watched.index : current)}
-            >
-              <span>
-                <PlayCircleFilled />
-              </span>
-            </button>
-          </>
-        )}
+        {v.actor ? (
+          <div>
+            <b>演员：</b>
+            {v.actor}
+          </div>
+        ) : null}
+        {!v.director && !v.actor ? <div>暂无演职人员信息</div> : null}
       </div>
 
-      <div className="detail-tabs">
-        <div className="tabs">
-          <button
-            type="button"
-            className={"detail-tab" + (tab === "video" ? " on" : "")}
-            onClick={() => setTab("video")}
+      {v.content ? (
+        <>
+          <div className="info-title">剧情简介</div>
+          <div
+            className="detail-desc"
+            style={
+              introOpen
+                ? undefined
+                : {
+                    display: "-webkit-box",
+                    WebkitLineClamp: 4,
+                    WebkitBoxOrient: "vertical",
+                    overflow: "hidden",
+                  }
+            }
           >
-            视频
-          </button>
-          <button
-            type="button"
-            className={"detail-tab" + (tab === "talk" ? " on" : "")}
-            onClick={() => setTab("talk")}
-          >
-            讨论
-            {Number(v.comments) ? <span className="cnt">{v.comments}</span> : null}
-          </button>
-        </div>
-        <button
-          type="button"
-          className={"danmu-pill" + (danmu ? "" : " off")}
-          onClick={() => {
-            setDanmu((d) => !d);
-            message.info(danmu ? "弹幕已关闭" : "弹幕已开启");
-          }}
-        >
-          点我发弹幕<b>弹</b>
-        </button>
-      </div>
-
-      {tab === "video" ? (
-        <div className="detail-block">
-          <div className="detail-titlebar">
-            <h1 className="detail-title" title={v.title || card?.title}>
-              {v.title || card?.title}
-            </h1>
+            {v.content}
+          </div>
+          {!introOpen ? (
             <button
               type="button"
               className="detail-intro-link"
-              onClick={() => setIntroOpen((x) => !x)}
+              style={{ marginTop: 6, color: "#1faa4b" }}
+              onClick={() => setIntroOpen(true)}
             >
-              简介 <RightOutlined style={{ fontSize: 10 }} />
+              展开全部 <DownOutlined style={{ fontSize: 10 }} />
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="detail-intro-link"
+              style={{ marginTop: 6, color: "#1faa4b" }}
+              onClick={() => setIntroOpen(false)}
+            >
+              收起 <UpOutlined style={{ fontSize: 10 }} />
+            </button>
+          )}
+        </>
+      ) : null}
+    </>
+  );
+
+  return (
+    <div className={"page-pad detail-page" + (pc ? " pc" : "")}>
+      {pc ? (
+        <>
+          <div className="pc-detail-top">
+            <div className="pc-media">{mediaNode}</div>
+            <div className="pc-info">
+              <h1 className="detail-title pc-title" title={v.title || card?.title}>
+                {v.title || card?.title}
+              </h1>
+              <div className="pc-meta">
+                <span className="pc-status">{status}</span>
+                {v.year ? <span>{v.year}</span> : null}
+                {v.area ? <span>{v.area}</span> : null}
+                {type ? <span>{type}</span> : null}
+                {v.lang ? <span>{v.lang}</span> : null}
+                {Number(v.comments) ? <span>{v.comments} 条评论</span> : null}
+              </div>
+              {watched ? (
+                <div className="detail-hint">
+                  上次看到 {episodes[watched.index]?.name || `第${watched.index + 1}集`} ·{" "}
+                  {clock(watched.time)}
+                </div>
+              ) : (
+                <div className="detail-hint">
+                  {Object.keys(v.lines || {}).length > 1
+                    ? "想看更多点击换源试试吧"
+                    : v.content
+                      ? v.content.slice(0, 40)
+                      : "点击播放"}
+                </div>
+              )}
+
+              {actionsNode}
+
+              <div className="info-title">播放线路</div>
+              <div className="pc-lines">
+                {Object.entries(v.lines || {}).map(([name, l]) => (
+                  <button
+                    key={name}
+                    type="button"
+                    className={"pc-line" + (name === line ? " on" : "")}
+                    onClick={() => onLine(name)}
+                  >
+                    <span>{name}</span>
+                    <small>
+                      {l.episodes?.length || 0} 集{l.secret ? " · 加密源" : " · 直连"}
+                    </small>
+                  </button>
+                ))}
+                {!Object.keys(v.lines || {}).length ? (
+                  <span className="pc-line-empty">暂无可用线路</span>
+                ) : null}
+              </div>
+
+              {infoNode}
+            </div>
+          </div>
+
+          <div className="pc-detail-bottom">
+            <div className="detail-tabs pc-tabs">
+              <div className="tabs">
+                <button
+                  type="button"
+                  className={"detail-tab" + (pcTab === "eps" ? " on" : "")}
+                  onClick={() => setPcTab("eps")}
+                >
+                  选集
+                  {episodes.length ? <span className="cnt">{episodes.length}</span> : null}
+                </button>
+                <button
+                  type="button"
+                  className={"detail-tab" + (pcTab === "talk" ? " on" : "")}
+                  onClick={() => setPcTab("talk")}
+                >
+                  评论
+                  {Number(v.comments) ? <span className="cnt">{v.comments}</span> : null}
+                </button>
+              </div>
+              <span className="pc-tab-note">
+                {status}
+                {episodes.length ? ` · 共${episodes.length}集` : ""}
+              </span>
+            </div>
+
+            {pcTab === "eps" ? (
+              <div className="pc-eps">
+                {episodes.length ? (
+                  <>
+                    <div className="pc-ep-grid">
+                      {pageEpisodes.map((e, i) => {
+                        const idx = (pageSafe - 1) * PC_PAGE + i;
+                        return (
+                          <button
+                            key={idx}
+                            type="button"
+                            className={"ep" + (idx === currentIndex ? " on" : "")}
+                            title={e.name}
+                            onClick={() => {
+                              setEpPage(Math.floor(idx / PC_PAGE) + 1);
+                              onPlay(idx);
+                            }}
+                          >
+                            {e.name}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <div className="pc-pager">
+                      <button
+                        type="button"
+                        className="pc-page-btn"
+                        disabled={pageSafe <= 1}
+                        onClick={() => setEpPage(pageSafe - 1)}
+                      >
+                        上一页
+                      </button>
+                      <span>
+                        {pageSafe} / {epPages}
+                      </span>
+                      <button
+                        type="button"
+                        className="pc-page-btn"
+                        disabled={pageSafe >= epPages}
+                        onClick={() => setEpPage(pageSafe + 1)}
+                      >
+                        下一页
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  <div className="legacy-note" style={{ textAlign: "center" }}>
+                    该线路暂无剧集，试试换源
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="pc-comments">
+                <Comments vid={card?.vodId} count={v.comments} readonly />
+              </div>
+            )}
+          </div>
+        </>
+      ) : (
+        <>
+          {mediaNode}
+
+          <div className="detail-tabs">
+            <div className="tabs">
+              <button
+                type="button"
+                className={"detail-tab" + (tab === "video" ? " on" : "")}
+                onClick={() => setTab("video")}
+              >
+                视频
+              </button>
+              <button
+                type="button"
+                className={"detail-tab" + (tab === "talk" ? " on" : "")}
+                onClick={() => setTab("talk")}
+              >
+                讨论
+                {Number(v.comments) ? <span className="cnt">{v.comments}</span> : null}
+              </button>
+            </div>
+            <button
+              type="button"
+              className={"danmu-pill" + (danmu ? "" : " off")}
+              onClick={() => {
+                setDanmu((d) => !d);
+                message.info(danmu ? "弹幕已关闭" : "弹幕已开启");
+              }}
+            >
+              点我发弹幕<b>弹</b>
             </button>
           </div>
-          {watched ? (
-            <div className="detail-hint">
-              上次看到 {episodes[watched.index]?.name || `第${watched.index + 1}集`} · {clock(watched.time)}
+
+          {tab === "video" ? (
+            <div className="detail-block">
+              <div className="detail-titlebar">
+                <h1 className="detail-title" title={v.title || card?.title}>
+                  {v.title || card?.title}
+                </h1>
+                <button
+                  type="button"
+                  className="detail-intro-link"
+                  onClick={() => setIntroOpen((x) => !x)}
+                >
+                  简介 <RightOutlined style={{ fontSize: 10 }} />
+                </button>
+              </div>
+              {watched ? (
+                <div className="detail-hint">
+                  上次看到 {episodes[watched.index]?.name || `第${watched.index + 1}集`} ·{" "}
+                  {clock(watched.time)}
+                </div>
+              ) : (
+                <div className="detail-hint">
+                  {Object.keys(v.lines || {}).length > 1
+                    ? "想看更多点击换源试试吧"
+                    : v.content
+                      ? v.content.slice(0, 40)
+                      : "点击播放"}
+                </div>
+              )}
+
+              {actionsNode}
+
+              {/* 选集：只露出 3 个，点标题弹出完整面板（与原版一致） */}
+              <div className="section-line">
+                <button
+                  type="button"
+                  className="eps-title"
+                  onClick={() => episodes.length && setEpsOpen(true)}
+                >
+                  <h3>选集</h3>
+                </button>
+                <button
+                  type="button"
+                  className="eps-more"
+                  onClick={() => episodes.length && setEpsOpen(true)}
+                >
+                  <span className="muted">
+                    {status}
+                    {episodes.length ? ` · 共${episodes.length}集` : ""}
+                    <RightOutlined style={{ fontSize: 10 }} />
+                  </span>
+                </button>
+              </div>
+              <div className="ep-row">
+                {episodes.slice(0, 3).map((e, i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    className={"ep" + (i === currentIndex ? " on" : "")}
+                    onClick={() => onPlay(i)}
+                    title={e.name}
+                  >
+                    {e.name}
+                  </button>
+                ))}
+                {!episodes.length ? (
+                  <div style={{ color: "#9aa0a6", fontSize: 13 }}>该线路暂无剧集，试试换源</div>
+                ) : null}
+              </div>
+
+              <div className="intro-split">« 详情介绍 »</div>
+              {infoNode}
             </div>
           ) : (
-            <div className="detail-hint">
-              {Object.keys(v.lines || {}).length > 1
-                ? "想看更多点击换源试试吧"
-                : v.content
-                  ? v.content.slice(0, 40)
-                  : "点击播放"}
+            <div className="detail-block">
+              <Comments vid={card?.vodId} count={v.comments} />
             </div>
           )}
 
-          <div className="detail-actions">
-            <button
-              type="button"
-              className="detail-action"
-              onClick={() => setLinesOpen(true)}
-              disabled={!Object.keys(v.lines || {}).length}
-            >
-              <RetweetOutlined />
-              换源
-            </button>
-            <button type="button" className="detail-action" onClick={() => onPlay(current)}>
-              <DownloadOutlined />
-              下载
-            </button>
-            <button
-              type="button"
-              className={"detail-action" + (liked ? " on" : "")}
-              onClick={onFav}
-            >
-              {liked ? <StarFilled /> : <StarOutlined />}
-              收藏
-            </button>
-            <button type="button" className="detail-action" onClick={share}>
-              <ShareAltOutlined />
-              分享
-            </button>
-          </div>
-
-          {/* 选集：只露出 3 个，点标题弹出完整面板（与原版一致） */}
-          <div className="section-line">
-            <button type="button" className="eps-title" onClick={() => episodes.length && setEpsOpen(true)}>
-              <h3>选集</h3>
-            </button>
-            <button type="button" className="eps-more" onClick={() => episodes.length && setEpsOpen(true)}>
-              <span className="muted">
-                {status}
-                {episodes.length ? ` · 共${episodes.length}集` : ""}
-                <RightOutlined style={{ fontSize: 10 }} />
-              </span>
-            </button>
-          </div>
-          <div className="ep-row">
-            {episodes.slice(0, 3).map((e, i) => (
-              <button
-                key={i}
-                type="button"
-                className={"ep" + (i === currentIndex ? " on" : "")}
-                onClick={() => onPlay(i)}
-                title={e.name}
-              >
-                {e.name}
-              </button>
-            ))}
-            {!episodes.length ? (
-              <div style={{ color: "#9aa0a6", fontSize: 13 }}>该线路暂无剧集，试试换源</div>
-            ) : null}
-          </div>
-
-          <div className="intro-split">« 详情介绍 »</div>
-
-          <div className="info-title">作品信息</div>
-          <div className="info-grid">
-            <div>
-              <b>年代：</b>
-              {v.year || card?.year || "—"}
-            </div>
-            <div>
-              <b>地区：</b>
-              {v.area || card?.area || "—"}
-            </div>
-            <div>
-              <b>类型：</b>
-              {type || "—"}
-            </div>
-            <div>
-              <b>语言：</b>
-              {v.lang || card?.lang || "—"}
-            </div>
-          </div>
-
-          <div className="info-title">演职人员</div>
-          <div className="info-grid" style={{ gridTemplateColumns: "1fr" }}>
-            {v.director ? (
-              <div>
-                <b>导演：</b>
-                {v.director}
-              </div>
-            ) : null}
-            {v.actor ? (
-              <div>
-                <b>演员：</b>
-                {v.actor}
-              </div>
-            ) : null}
-            {!v.director && !v.actor ? <div>暂无演职人员信息</div> : null}
-          </div>
-
-          {v.content ? (
-            <>
-              <div className="info-title">剧情简介</div>
-              <div
-                className="detail-desc"
-                style={
-                  introOpen
-                    ? undefined
-                    : {
-                        display: "-webkit-box",
-                        WebkitLineClamp: 4,
-                        WebkitBoxOrient: "vertical",
-                        overflow: "hidden",
-                      }
-                }
-              >
-                {v.content}
-              </div>
-              {!introOpen ? (
+          {/* 换源面板 */}
+          <div
+            className={"xnm-sheet" + (linesOpen ? " open" : "")}
+            onClick={() => setLinesOpen(false)}
+          >
+            <div className="xnm-sheet-panel" onClick={(e) => e.stopPropagation()}>
+              <div className="xnm-sheet-head">
+                <span>选择播放源</span>
                 <button
                   type="button"
-                  className="detail-intro-link"
-                  style={{ marginTop: 6, color: "#1faa4b" }}
-                  onClick={() => setIntroOpen(true)}
+                  className="xnm-iconbtn"
+                  onClick={() => setLinesOpen(false)}
+                  aria-label="关闭"
                 >
-                  展开全部 <DownOutlined style={{ fontSize: 10 }} />
+                  ×
                 </button>
-              ) : (
+              </div>
+              <div className="xnm-list">
+                {Object.entries(v.lines || {}).map(([name, l]) => (
+                  <button
+                    key={name}
+                    type="button"
+                    className={"listcard" + (name === line ? " on" : "")}
+                    style={{ alignItems: "center", padding: "12px 14px" }}
+                    onClick={() => {
+                      setLinesOpen(false);
+                      onLine(name);
+                    }}
+                  >
+                    <div style={{ flex: 1 }}>
+                      <div className="listcard-title" style={{ fontSize: 15 }}>
+                        {name}
+                      </div>
+                      <div className="listcard-meta">
+                        {l.episodes?.length || 0} 集
+                        {l.secret ? " · 加密源" : " · 直连"}
+                      </div>
+                    </div>
+                    {name === line ? (
+                      <span className="chip" style={{ background: "#eaf9e6", color: "#1faa4b" }}>
+                        当前
+                      </span>
+                    ) : null}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* 选集面板：点击弹出 */}
+          <div
+            className={"xnm-sheet" + (epsOpen ? " open" : "")}
+            onClick={() => setEpsOpen(false)}
+          >
+            <div className="xnm-sheet-panel eps" onClick={(e) => e.stopPropagation()}>
+              <div className="xnm-sheet-head">
+                <span>
+                  选集 <small>{status}</small>
+                </span>
                 <button
                   type="button"
-                  className="detail-intro-link"
-                  style={{ marginTop: 6, color: "#1faa4b" }}
-                  onClick={() => setIntroOpen(false)}
+                  className="xnm-iconbtn"
+                  onClick={() => setEpsOpen(false)}
+                  aria-label="关闭"
                 >
-                  收起 <UpOutlined style={{ fontSize: 10 }} />
+                  ×
                 </button>
-              )}
-            </>
-          ) : null}
-        </div>
-      ) : (
-        <div className="detail-block">
-          <Comments vid={card?.vodId} count={v.comments} />
-        </div>
+              </div>
+              <div className="ep-grid full">
+                {episodes.map((e, i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    className={"ep" + (i === currentIndex ? " on" : "")}
+                    onClick={() => {
+                      setEpsOpen(false);
+                      onPlay(i);
+                    }}
+                    title={e.name}
+                  >
+                    {e.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </>
       )}
-
-      {/* 换源面板 */}
-      <div className={"xnm-sheet" + (linesOpen ? " open" : "")} onClick={() => setLinesOpen(false)}>
-        <div className="xnm-sheet-panel" onClick={(e) => e.stopPropagation()}>
-          <div className="xnm-sheet-head">
-            <span>选择播放源</span>
-            <button type="button" className="xnm-iconbtn" onClick={() => setLinesOpen(false)} aria-label="关闭">
-              ×
-            </button>
-          </div>
-          <div className="xnm-list">
-            {Object.entries(v.lines || {}).map(([name, l]) => (
-              <button
-                key={name}
-                type="button"
-                className={"listcard" + (name === line ? " on" : "")}
-                style={{ alignItems: "center", padding: "12px 14px" }}
-                onClick={() => {
-                  setLinesOpen(false);
-                  onLine(name);
-                }}
-              >
-                <div style={{ flex: 1 }}>
-                  <div className="listcard-title" style={{ fontSize: 15 }}>
-                    {name}
-                  </div>
-                  <div className="listcard-meta">
-                    {l.episodes?.length || 0} 集
-                    {l.secret ? " · 加密源" : " · 直连"}
-                  </div>
-                </div>
-                {name === line ? (
-                  <span className="chip" style={{ background: "#eaf9e6", color: "#1faa4b" }}>
-                    当前
-                  </span>
-                ) : null}
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* 选集面板：点击弹出 */}
-      <div className={"xnm-sheet" + (epsOpen ? " open" : "")} onClick={() => setEpsOpen(false)}>
-        <div className="xnm-sheet-panel eps" onClick={(e) => e.stopPropagation()}>
-          <div className="xnm-sheet-head">
-            <span>
-              选集 <small>{status}</small>
-            </span>
-            <button type="button" className="xnm-iconbtn" onClick={() => setEpsOpen(false)} aria-label="关闭">
-              ×
-            </button>
-          </div>
-          <div className="ep-grid full">
-            {episodes.map((e, i) => (
-              <button
-                key={i}
-                type="button"
-                className={"ep" + (i === currentIndex ? " on" : "")}
-                onClick={() => {
-                  setEpsOpen(false);
-                  onPlay(i);
-                }}
-                title={e.name}
-              >
-                {e.name}
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
     </div>
   );
 }

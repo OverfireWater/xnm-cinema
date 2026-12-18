@@ -13,7 +13,7 @@ import { commentList } from "./xnmCrypto";
 
 const replyKey = (id, name) => `xnm.v1.reply.${id}.${name}`;
 
-export default function Comments({ vid, count }) {
+export default function Comments({ vid, count, readonly = false }) {
   const { message } = App.useApp();
   const [rows, setRows] = useState([]);
   const [total, setTotal] = useState(0);
@@ -148,7 +148,7 @@ export default function Comments({ vid, count }) {
           ) : null}
           <div className="cm-foot">
             <span className="cm-time">{c.comment_time}</span>
-            {!isReply && !c.local ? (
+            {!readonly && !isReply && !c.local ? (
               <button type="button" className="cm-act" onClick={() => setReplyTo(replyTo?.comment_id === c.comment_id ? null : c)}>
                 回复
               </button>
@@ -209,28 +209,30 @@ export default function Comments({ vid, count }) {
         </>
       )}
 
-      <div className="cm-inputbar">
-        {replyTo ? (
-          <div className="cm-replying">
-            回复 @{replyTo.comment_name || replyTo.user_name}
-            <button type="button" onClick={() => setReplyTo(null)}>
-              ×
+      {readonly ? null : (
+        <div className="cm-inputbar">
+          {replyTo ? (
+            <div className="cm-replying">
+              回复 @{replyTo.comment_name || replyTo.user_name}
+              <button type="button" onClick={() => setReplyTo(null)}>
+                ×
+              </button>
+            </div>
+          ) : null}
+          <div className="cm-inputrow">
+            <input
+              value={draft}
+              maxLength={300}
+              placeholder={replyTo ? `回复 @${replyTo.comment_name || replyTo.user_name}…` : "说点什么吧…"}
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && submit()}
+            />
+            <button type="button" className="cm-send" disabled={!draft.trim()} onClick={submit}>
+              <SendOutlined /> 发送
             </button>
           </div>
-        ) : null}
-        <div className="cm-inputrow">
-          <input
-            value={draft}
-            maxLength={300}
-            placeholder={replyTo ? `回复 @${replyTo.comment_name || replyTo.user_name}…` : "说点什么吧…"}
-            onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && submit()}
-          />
-          <button type="button" className="cm-send" disabled={!draft.trim()} onClick={submit}>
-            <SendOutlined /> 发送
-          </button>
         </div>
-      </div>
+      )}
     </div>
   );
 }

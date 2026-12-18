@@ -2,10 +2,10 @@ import React, { useEffect, useRef, useState } from "react";
 import { Poster, SectionHeader, SkeletonList } from "./ui";
 import { videoList } from "./xnmCrypto";
 
-export const GENRES = ["首页", "电影", "电视剧", "综艺", "动漫", "儿童", "短剧", "直播"];
+export const GENRES = ["首页", "电影", "电视剧", "综艺", "动漫", "儿童", "短剧"];
 
-/* 原版分类 tid：20 电视剧 / 21 电影 / 22 综艺 / 23 动漫 / 24 儿童 / 26 短剧 / 28 直播 */
-export const TID = { 电视剧: 20, 电影: 21, 综艺: 22, 动漫: 23, 儿童: 24, 短剧: 26, 直播: 28 };
+/* 原版分类 tid：20 电视剧 / 21 电影 / 22 综艺 / 23 动漫 / 24 儿童 / 26 短剧 */
+export const TID = { 电视剧: 20, 电影: 21, 综艺: 22, 动漫: 23, 儿童: 24, 短剧: 26 };
 
 const toCard = (it) => ({
   id: "xnm:" + it.vod_id,
@@ -135,27 +135,24 @@ export default function Browse({ genre, onOpen, onGenre }) {
         <Shelf title="热门动漫" tid={TID["动漫"]} onOpen={onOpen} onMore={() => onGenre("动漫")} />
         <Shelf title="儿童" tid={TID["儿童"]} onOpen={onOpen} onMore={() => onGenre("儿童")} />
         <Shelf title="短剧" tid={TID["短剧"]} onOpen={onOpen} onMore={() => onGenre("短剧")} />
-        <Shelf title="直播频道" tid={TID["直播"]} onOpen={onOpen} onMore={() => onGenre("直播")} />
       </div>
     );
   }
 
   return (
     <div className="page-pad">
-      {tid === TID["直播"] ? null : (
-        <div className="xnm-orders">
-          {["最新", "最热", "好评"].map((o) => (
-            <button
-              key={o}
-              type="button"
-              className={"xnm-order" + (order === o ? " on" : "")}
-              onClick={() => setOrder(o)}
-            >
-              {o}
-            </button>
-          ))}
-        </div>
-      )}
+      <div className="xnm-orders">
+        {["最新", "最热", "好评"].map((o) => (
+          <button
+            key={o}
+            type="button"
+            className={"xnm-order" + (order === o ? " on" : "")}
+            onClick={() => setOrder(o)}
+          >
+            {o}
+          </button>
+        ))}
+      </div>
       {loading && !rows.length ? (
         <div className="skel-grid" style={{ marginTop: 12 }}>
           {Array.from({ length: 12 }).map((_, i) => (
@@ -171,9 +168,9 @@ export default function Browse({ genre, onOpen, onGenre }) {
         </div>
       ) : rows.length ? (
         <>
-          <div className="xnm-grid wide" style={{ marginTop: tid === TID["直播"] ? 0 : 12 }}>
+          <div className="xnm-grid wide" style={{ marginTop: 12 }}>
             {rows.map((x) => (
-              <Poster key={x.id} item={x} onClick={() => onOpen(x)} sub={tid === TID["直播"] ? "直播" : ""} />
+              <Poster key={x.id} item={x} onClick={() => onOpen(x)} />
             ))}
           </div>
           {rows.length < total ? (

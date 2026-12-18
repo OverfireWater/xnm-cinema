@@ -55,6 +55,7 @@ export default function Player({
   const [locked, setLocked] = useState(false);
   const [menu, setMenu] = useState("");
   const [seek, setSeek] = useState(null);
+  const [zoom, setZoom] = useState(false);
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const hide = useRef(null);
@@ -68,7 +69,7 @@ export default function Player({
     clearTimeout(hide.current);
     hide.current = setTimeout(() => setCtrl(false), 3500);
     return () => clearTimeout(hide.current);
-  }, [ctrl, locked, menu, time]);
+  }, [ctrl, locked, menu]);
 
   useEffect(() => {
     if (!video) return;
@@ -89,6 +90,26 @@ export default function Player({
     document.addEventListener("fullscreenchange", f);
     return () => document.removeEventListener("fullscreenchange", f);
   }, [setFullscreen]);
+
+  useEffect(() => {
+    if (!zoom) return;
+    const f = (e) => e.key === "Escape" && setZoom(false);
+    document.addEventListener("keydown", f);
+    return () => document.removeEventListener("keydown", f);
+  }, [zoom]);
+
+  async function togglePip() {
+    try {
+      if (document.pictureInPictureElement) {
+        await document.exitPictureInPicture();
+        return;
+      }
+      if (!video || !document.pictureInPictureEnabled) return;
+      await video.requestPictureInPicture();
+    } catch {
+      /* 当前浏览器或媒体不支持画中画 */
+    }
+  }
 
   function toggleFull() {
     const el = box.current;
@@ -112,7 +133,12 @@ export default function Player({
   return (
     <div
       ref={box}
-      className={"xp" + (fullscreen ? " is-full" : "") + (showPanel ? " show" : "")}
+      className={
+        "xp" +
+        (fullscreen ? " is-full" : "") +
+        (zoom ? " is-zoom" : "") +
+        (showPanel ? " show" : "")
+      }
       onClick={(e) => {
         e.stopPropagation();
         if (menu) return setMenu("");
@@ -207,6 +233,22 @@ export default function Player({
                       {rate === 1 ? "倍速" : `${rate}x`}
                     </button>
                   ) : null}
+                  <button
+                    type="button"
+                    className={"xp-chip" + (zoom ? " on" : "")}
+                    aria-label="放大"
+                    onClick={() => setZoom((z) => !z)}
+                  >
+                    {zoom ? "还原" : "放大"}
+                  </button>
+                  <button
+                    type="button"
+                    className="xp-chip"
+                    aria-label="画中画"
+                    onClick={togglePip}
+                  >
+                    画中画
+                  </button>
                   <span className="xp-flex" />
                   <button type="button" className="xp-btn" aria-label="全屏" onClick={toggleFull}>
                     <Icon d={I.full} size={20} />

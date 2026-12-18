@@ -4,7 +4,6 @@ import {
   DownloadOutlined,
   SettingOutlined,
   RightOutlined,
-  UserOutlined,
 } from "@ant-design/icons";
 
 export default function ProfilePage({
@@ -19,9 +18,10 @@ export default function ProfilePage({
     <div className="page-pad" style={{ margin: "-10px -14px 0" }}>
       <div className="profile-head">
         <div className="profile-avatar">
-          <UserOutlined style={{ fontSize: 46, color: "#fff" }} />
+          <img src="/avatar.svg" alt="用户头像" />
         </div>
-        <div className="profile-name">{name || "未登录"}</div>
+        <div className="profile-name">{name || "柠檬汽水"}</div>
+        <div className="profile-sub">已登录 · 无广告版</div>
       </div>
 
       <div className="profile-body">

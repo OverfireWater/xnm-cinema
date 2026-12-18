@@ -1,111 +1,148 @@
-# 小柠檬复刻版 2.2.1-r2
+<div align="center">
+  <img src="app/public/logo.png" width="88" alt="小柠檬" />
 
-以原版小柠檬 Android 客户端为样本的复刻实现：界面按原版首页、搜索、详情、排行榜、我的重做，搜索与详情直接走原版加密接口，播放使用原版 7 条线路（含 4 条加密解析线路）。加解密、线路解析全部在浏览器/WebView 内完成，服务端只做透明转发。
+  <h1>小柠檬放映室 · xnm-cinema</h1>
 
-线上地址：**https://xnm.gzykzy.top/**（页脚固定展示备案号 蜀ICP备2023033701号）。
+  <p>原版小柠檬 App 的 Web 还原版：无广告、免登录，PC 与移动端自适应。<br/>搜索、分类、详情、线路切换、播放与评论浏览全部在浏览器内完成。</p>
 
-| 交付物 | 说明 |
+  <p>
+    <a href="https://github.com/OverfireWater/xnm-cinema"><img alt="Stars" src="https://img.shields.io/github/stars/OverfireWater/xnm-cinema?style=flat-square&logo=github&label=Stars&color=1faa4b" /></a>
+    <a href="https://github.com/OverfireWater/xnm-cinema"><img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-1faa4b?style=flat-square" /></a>
+    <a href="https://github.com/OverfireWater/xnm-cinema"><img alt="Star Trend" src="https://img.shields.io/badge/Star%20Trend-上涨趋势-1faa4b?style=flat-square&logo=github" /></a>
+    <a href="https://github.com/OverfireWater/xnm-cinema"><img alt="Downloads" src="https://img.shields.io/github/downloads/OverfireWater/xnm-cinema/total?style=flat-square&label=Downloads&color=1faa4b" /></a>
+    <a href="https://github.com/OverfireWater/xnm-cinema"><img alt="Views" src="https://hits.seeyoufarm.com/api/count/incr/badge.svg?url=https%3A%2F%2Fgithub.com%2FOverfireWater%2Fxnm-cinema&count_bg=%231FAA4B&title_bg=%23555555&icon=github.svg&icon_color=%23E7E7E7&title=Views&edge_flat=true" /></a>
+    <a href="https://github.com/OverfireWater/xnm-cinema"><img alt="Version" src="https://img.shields.io/badge/version-2.3.0%20adfree-1faa4b?style=flat-square" /></a>
+  </p>
+</div>
+
+## 项目简介
+
+小柠檬放映室是一个基于 React 的影视聚合前端，按原版小柠檬 Android 客户端的界面与交互重做，并针对 PC 浏览器重新编排了排版结构。项目不包含广告 SDK、统计 SDK 与账号体系，所有页面、加解密与线路解析都在浏览器内完成，服务端只做静态托管与透明转发。
+
+- 线上演示：<https://xnm.gzykzy.top/>
+- 当前版本：`2.3.0` / 无广告版，对应 tag [`v2.3.0-adfree`](https://github.com/OverfireWater/xnm-cinema)
+- 开源协议：MIT
+
+## 界面预览
+
+| PC 首页 | PC 详情页 |
 | --- | --- |
-| [Android 8 及以上](release/xnm-mobile.apk) | 独立包名 org.xnm.cinema。启动后加载线上站点，搜索、详情、播放与原版一致；断网回退到内置静态资源。 |
-| [网页生产包](release/xnm-web.zip) | 解压部署到站点根目录，需要同源 `/api/` 转发（见 [部署说明](deploy/README.md)）。 |
-| [Windows x64](release/xnm-win-x64.exe) | 内嵌网页资源并通过 127.0.0.1:38157 提供，`/api/` 由内置反向代理转发到线上站点。依赖 WebView2 Runtime。 |
-| [自托管服务](release/xnm-sync.zip) | 可选的同步服务，与片库播放无关。 |
+| ![PC 首页](docs/pc-home.png) | ![PC 详情页](docs/pc-detail.png) |
 
-## 原版复刻范围
+## 功能特性
 
-- 首页：顶部渐变搜索栏、分类横滑、使用手册横幅、热门连续剧/站内可播/电影等分区海报墙。
-- 搜索：独立搜索页，原版片库实时搜索，带骨架屏加载态、搜索历史、热门搜索、分页加载；不再混入本机片库结果。
-- 首页货架：电影/电视剧/综艺/动漫/儿童/短剧/直播七类，分类页支持最新/最热/好评排序与分页，全部为站内可播内容，不再含任何平台外链。
-- 详情：顶部 16:9 内嵌播放器（点击唤出控制层：播放/上下集/进度条/选集/换源/倍速/全屏/锁定，加载失败时居中提示并提供换源与重试），视频/讨论切换，选集只露出 3 个、点标题弹出完整面板，换源/下载/收藏/分享，作品信息与剧情简介。
-- 讨论：接入评论接口（置顶、分页、楼中楼回复、点赞、举报），底部输入框发布评论、支持回复指定评论。
-- 我的：渐变头部、未登录头像、观看历史入口、常用功能（收藏/下载/设置）。
-- 备案号位于主内容区底部、底部 Tab 栏之上，随页面滚动。
-- 观看记录：按今天/昨天/本周/更早分组，记录集数、观看时间点、总时长、线路，支持单条删除、清空和断点续播。
-- 全站底部固定备案号，不随页面滚动跳动。
+### PC 端
 
-原版接口、信封解析与线路对应关系见 [接口还原记录](analysis/live-api.md)。专线②（NBY）源站分段仍返回占位图，原版 App 同样提示视频加载失败。
+- 左侧固定 tab 导航：首页 / 排行榜 / 我的 + 全部分类，顶部横滑分类改为纵向排列。
+- 影视卡片横排展示，随窗口宽度自适应列数；详情页分上下两个板块。
+- 上板块左侧为播放窗口，右侧为影片信息、操作按钮与线路切换。
+- 下板块为「选集 / 评论」两个 tab：选集每页最多 5 行、支持上一页 / 下一页；评论只读展示，不保留评论输入框。
+- 播放器支持播放 / 暂停、上下集、进度拖动、倍速、放大（网页内全屏）、画中画与全屏。
+- 左下角提供「版本更新」入口，可直接查看当前版本。
+- 「我的」页展示已登录状态：卡通头像与昵称。
 
-| 交付物 | 使用方式 |
-| --- | --- |
-| [Android 8 及以上](release/xnm-mobile.apk) | 安装独立 APK，包名 org.xnm.cinema，仅声明网络权限。推荐更新系统 WebView。 |
-| [网页生产包](release/xnm-web.zip) | 解压并通过 HTTP(S) 部署到站点根目录。 |
-| [Windows x64](release/xnm-win-x64.exe) | 依赖 Microsoft Edge WebView2 Runtime。已验证 PE 与内嵌文件，尚未实机运行。 |
-| [自托管服务](release/xnm-sync.zip) | [部署说明](sync/README.md)。Node.js 24 和 SQLite，默认关闭。 |
+### 通用
 
-[Android 首页](analysis/android-home.png) · [播放](analysis/android-play.png) · [画中画](analysis/android-pip.png) · [浏览器](analysis/home.png) · [移动网页](analysis/mobile.png) · [校验文件](release/SHA256SUMS)
+- 原版片库搜索：实时搜索、搜索历史、热门搜索与分页加载。
+- 分类货架：电影、电视剧、综艺、动漫、儿童、短剧，支持最新 / 最热 / 好评排序。
+- 详情页：多线路切换、加密线路按需解析、收藏、分享、作品信息与剧情简介。
+- 评论浏览：置顶、分页、楼中楼、点赞与举报；移动端保留发布评论。
+- 观看历史：集数、进度、线路记录，支持断点续播与清空。
+- 本地片库：导入 JSON / M3U、本地视频、点播直链与订阅。
+- 响应式：PC（≥1024px）使用左侧导航；平板与手机保持原版顶部 / 底部导航。
+- 页脚备案号随内容滚动，固定在主内容区底部，不悬浮遮挡。
 
-## 《仙逆》原版播放源
+## 技术栈
 
-已从原版运行内存恢复《仙逆》(2023) 完整 171 集、两条原版线路（lzm3u8 / ffm3u8），搜索“仙逆”可直接播放并切换选集。原版业务接口与加密封装分析见 [接口提取报告](analysis/api-extraction.md)。
+- React 19 + Vite 7
+- Ant Design 6 + @ant-design/icons
+- hls.js（按需加载）
+- 浏览器 WebCrypto / AES-CBC 加解密
+- nginx + Node relay（生产部署）
 
-## 使用手册
-
-首页按热门连续剧、站内可播、电影、综艺、动漫、儿童、纪录片和直播分区展示。首版 13 个站内节目基础上新增 23 部中文影片与动画，共 36 个站内节目（含预告片、两路直播）。另外 552 项为外部节目索引，其中 551 项指向平台节目页，1 项为平台搜索入口。点击分类或数量打开分页列表，可选择「仅站内播放」。[数据来源与更新](catalog/README.md)。远程可用性取决于源站和所在网络。两个内置预告片可立即离线播放。通过「添加」导入 JSON 或 M3U、选择本地文件、添加点播直链、直播或网络订阅。网络订阅可以在「我的片库」手动刷新，按首条 URL 合并，保留原有节目。扩展 M3U 中时长为 -1 的频道标记为直播。
-
-下例可保存为 JSON 文件导入。sources 支持最多 20 条可切换的直链，第一条播放失败后自动尝试下一条。单集也可只填 url。直播设置 live 为 true。
-
-```json
-[{"title":"大雄兔","genre":"动画","episodes":[{"name":"预告片","sources":[{"name":"在线播放","url":"https://media.w3.org/2010/05/bunny/trailer.mp4"},{"name":"局域网","url":"http://192.168.1.14:5173/media/bunny.mp4"}]}]}]
-```
-
-「我的」可查看历史、收藏、缓存、片库和播放偏好。收藏、播放记录、排行、地址和本机评论保存在当前来源。本地文件重启后要重新选择。远程视频和订阅受跨域与 HTTPS 混合内容策略限制，片单中请勿存入私密链接。直播没有进度、缓存和下载。
-
-「下载」保存普通媒体文件，安卓网络直链使用系统 DownloadManager，Web/桌面跨域文件在内存中处理，上限 256 MiB。另一个入口「离线缓存」按块存储到 IndexedDB，可关闭播放器后继续工作，在「我的下载」暂停、继续、删除或离线播放。页面关闭会中断传输，重新打开后可手动继续。服务器不支持 Range、缺少验证标头或跨域限制可能需要从头下载。浏览器和系统可回收缓存。不支持加密媒体、HLS 离线打包、原生 DLNA 搜索或原站会员服务。投屏取决于浏览器 Remote Playback 支持。
-
-## 本机开发
+## 快速开始
 
 ```bash
+# 安装依赖
 npm --prefix app ci
+
+# 本地开发（默认 http://127.0.0.1:5173/）
 npm --prefix app run dev
+
+# 生产构建（输出 app/dist）
+npm --prefix app run build
 ```
 
-开发机已运行 Vite，局域网地址为 http://192.168.1.14:5173/ 。同一台机器使用 http://127.0.0.1:5173/ 。已有服务运行时无需重复启动。Vite 只从 app 目录提供内容。只在受信任的局域网内运行开发服务。
+本地开发时 `/api/` 会代理到 `127.0.0.1:8901` 的转发服务；只浏览静态页面可先不启动转发。
 
-## 构建与验证
+## 构建与部署
 
-验证环境包含 Node.js 24、Go 1.27、zip、Chrome 和 Linux x64。进入仓库根目录运行。
+### 静态站点
 
 ```bash
-# 仅 Web 与桌面使用 bash build.sh。三端需要 JDK 21、OpenSSL 和 Android 构建工具，脚本自动获取工具与创建本地签名。
-bash package-all.sh
-python3 verify-release.py
-npm --prefix app test
-npm --prefix app run sync-test
-npm --prefix app run extended
-npm --prefix app run media
+npm --prefix app run build
+# 将 app/dist 部署到站点根目录，并把 /api/ 反向代理到 relay 服务
 ```
 
-构建生成 [网页包](release/xnm-web.zip) 和 [Windows x64 程序](release/xnm-win-x64.exe)。网页包解压后部署在静态站点根目录，支持媒体 Range 请求的服务器体验更好。Windows 程序使用系统 Microsoft Edge WebView2 Runtime，内嵌资源通过 127.0.0.1:38157 提供。端口冲突时使用临时端口，此时本地存储独立。EXE 未做 Authenticode 签名。浏览器测试默认针对 5173，指定 APP_URL 可以检查其他部署。媒体和直播测试依赖外部源。
-
-## 原始小柠檬 APK 逆向实验（与新手机端独立）
-
-**重签测试 APK 启动后会退出。** 当前可用方式为原签名包配合域名过滤。将 [15 项域名](android/ads.txt) 加入本地 DNS 拒绝列表，或在支持 AdGuard 格式的 DNS 过滤器中导入 [规则](release/xnm-adguard.txt)。也可使用 [hosts 格式](release/xnm-hosts.txt)。只选一种格式，尽可能仅对小柠檬启用。重启应用后检查首页和播放。删除该组规则即可恢复。实测采用 hosts 映射，AdGuard 格式由相同列表转换，尚未单独实测。
-
-[分析报告](analysis/report.md) 记录原包来源和技术细节。安装包、签名材料、模拟器、临时目录及发行物均排除在 Git 外。重新构建时将原始 APK 放到 samples/original.apk，脚本会核对固定 SHA-256。在 Linux x64 上使用 JDK 21、Python 3、OpenSSL、curl 和 unzip 运行。
+### Docker（推荐）
 
 ```bash
-bash android/setup.sh
-bash android/build.sh
-python3 android/channels.py
+npm --prefix app run build
+docker build -t xnm-cinema:latest -f Dockerfile .
+docker run -d --name xnm-cinema --restart unless-stopped -p 127.0.0.1:18090:80 xnm-cinema:latest
 ```
 
-首次构建时本地自动创建测试密钥，保存在 tools 中。测试包与原包同名但签名不同，使用独立空白设备测试。请勿为覆盖安装而清空常用设备数据。保留同一测试密钥才能进行后续覆盖更新。
+容器内 nginx 负责静态资源与 `/api/` 转发，`deploy/relay.mjs` 负责上游连通性与重试；宿主机 nginx 做 HTTPS 终止。详见 [部署说明](deploy/README.md)。
 
-## 目录索引
+### 桌面与移动端
+
+`bash build.sh` 生成网页包与 Windows WebView2 程序；`bash package-all.sh` 额外构建 Android APK。构建产物位于 `release/`，不纳入 Git 版本管理。
+
+## 验收
+
+```bash
+# 移动端 / 通用功能
+node app/public-test.mjs
+
+# PC 端布局与交互
+node app/pc-test.mjs
+
+# 可指定线上地址
+BASE=https://xnm.gzykzy.top/ node app/pc-test.mjs
+```
+
+## 目录结构
 
 | 路径 | 用途 |
 | --- | --- |
-| [analysis](analysis/) | 静态证据、原包与测试包对比、界面截图 |
-| [android](android/) | APK 变换、依赖闭包、签名与模拟器检查 |
-| [app/src](app/src/) | React 页面、片库解析、播放器和下载逻辑 |
-| [desktop](desktop/) | 单一 Windows WebView2 宿主和资源服务器 |
-| [build.sh](build.sh) | 同一套网页资产生成两个发行物 |
+| [app/src](app/src/) | React 页面、播放器、评论、片库与接口封装 |
+| [app/public](app/public/) | 原版 logo、头像与本地海报 |
+| [deploy](deploy/) | nginx、relay 与宿主机配置 |
+| [desktop](desktop/) | Windows WebView2 宿主 |
+| [mobile](mobile/) | Android WebView 壳 |
+| [docs](docs/) | README 展示图 |
+| [analysis](analysis/) | 原版界面截图与接口还原记录 |
 
-界面使用 Ant Design 6、Ant Design Icons 和 Video.js 10 官方 React 组件。主题由 ConfigProvider 配置。播放引擎使用 HTML5 和按需加载的 hls.js。没有广告 SDK 或统计 SDK。访问远程媒体时，媒体服务器会收到常规网络请求。
+## 自用说明
 
-## 媒体署名
+- 本项目是个人自用整理，去除了原版客户端中的广告与统计模块，仅用于个人学习、前端练习与自用观影，不提供任何商业服务。
+- 不需要注册或登录，「我的」页展示的是本地固定头像与昵称；收藏、观看历史、设置与本地评论只保存在浏览器 `localStorage`，不会上传。
+- 影片信息、搜索与播放地址来自第三方公开接口，可能随时失效。播放失败时可在详情页切换其他线路，或在分类页重新加载。
+- 部署只需要一个静态站点和同源 `/api/` 转发，不依赖数据库；本地导入的片库与订阅同样只保存在当前浏览器。
+- 请勿将本项目用于商业用途、公开传播或任何违法用途；通过第三方接口获取的内容请在 24 小时内删除。
 
-地球纪录片与海报来自 [NASA Image and Video Library](https://images.nasa.gov/)，保留原文标题与媒体标识。直播由 DW 和 Al Jazeera 的线上播放源提供。客户端不代表以上机构。
+## 数据与接口
 
+原版接口的信封结构、AES 参数与线路解析流程记录在 [接口还原记录](analysis/live-api.md)。所有请求由浏览器直接发起，服务端 relay 不接触密钥与明文。
 
-[Sintel](https://media.w3.org/2010/05/sintel/trailer.mp4)、[Big Buck Bunny](https://media.w3.org/2010/05/bunny/trailer.mp4) 预告片及截图、[Tears of Steel](https://mango.blender.org/) 截图由 Blender Foundation 制作，使用 [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)。截图有裁切，首页辛特尔横幅做了水平翻转。在线正片由 W3C 和 Unified Streaming 示例媒体服务提供，实际可用性取决于源站。
+## Star 趋势
+
+[![Star History Chart](https://api.star-history.com/svg?repos=OverfireWater/xnm-cinema&type=Date)](https://github.com/OverfireWater/xnm-cinema)
+
+## 免责声明
+
+本项目与「小柠檬」原开发方无任何关联，仅作为前端技术研究与个人自用示例。项目不托管、不存储任何影视资源，所有内容版权归原权利人所有。若相关接口或内容侵犯您的权益，请通过仓库 Issue 联系删除。
+
+## License
+
+[MIT](LICENSE) © 2026 xnm-cinema contributors
