@@ -1,0 +1,5 @@
+*
+!app/dist/
+!deploy/nginx/default.conf
+!deploy/relay.mjs
+!deploy/docker-entrypoint.sh

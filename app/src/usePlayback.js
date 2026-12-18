@@ -17,6 +17,9 @@ export default function usePlayback(item, record, save, onResolveEpisode) {
     ? ep.sources
     : [{ name: "默认线路", url: ep.url }];
   const url = sources[line].url;
+  const isHls =
+    Boolean(ep.hls || sources[line]?.hls) ||
+    /\.m3u8($|[?#])/i.test(url || "");
   const [failed, setFailed] = useState(false);
   const positions = useRef({
     ...record?.positions,
@@ -103,8 +106,13 @@ export default function usePlayback(item, record, save, onResolveEpisode) {
     video.onerror = fail;
     video.onended = () => {
       sync();
+      const watchedEnough =
+        !Number.isFinite(video.duration) ||
+        video.duration <= 0 ||
+        video.currentTime > Math.min(30, video.duration * 0.5);
       if (live) fail();
       else if (
+        watchedEnough &&
         localStorage.getItem("xnm.v1.autonext") !== "false" &&
         index + 1 < item.episodes.length
       ) {
@@ -132,10 +140,7 @@ export default function usePlayback(item, record, save, onResolveEpisode) {
       });
     };
     watch();
-    if (
-      /\.m3u8($|[?#])/i.test(url) &&
-      !video.canPlayType("application/vnd.apple.mpegurl")
-    ) {
+    if (isHls && !video.canPlayType("application/vnd.apple.mpegurl")) {
       import("hls.js")
         .then(({ default: Hls }) => {
           if (gone) return;
@@ -170,7 +175,7 @@ export default function usePlayback(item, record, save, onResolveEpisode) {
       video.removeAttribute("src");
       video.load();
     };
-  }, [video, route, url, live, item.episodes.length]);
+  }, [video, route, url, live, item.episodes.length, isHls]);
   return {
     video,
     attach,

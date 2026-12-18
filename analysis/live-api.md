@@ -55,3 +55,34 @@
 - `GET /api/resolve?token=&code=&api=&secret=`：调用 Python `resolve_play_url`；m3u8 结果自动包装为 `/api/stream.m3u8?...`
 - 前端播放器遇到空 URL 的原版线路/选集时调用 `/api/resolve`，解析后重挂播放器；自动连播同样按需解析。
 - 解析结果缓存 30 秒（签名地址可能很快过期）。
+
+## 前端实时计算 + Docker 部署（2026-12）
+
+加解密与解析链路已整体搬到 React：
+
+- `app/src/xnmCrypto.js`：Web Crypto AES-128-CBC、长度表切分、`secret_parse_api_url` 多轮候选、`parse_api` 校验重试、m3u8 重写（blob URL + 绝对代理 URI）
+- `app/xnm_proxy.mjs`：Vite 开发环境的同源透传代理
+- `deploy/relay.mjs`：生产容器内的透明转发层，只做上游可达性重试，不做解密
+- `deploy/nginx/default.conf`：容器 nginx 只做静态托管 + `/api/` 的 `proxy_pass`
+- `Dockerfile` / `docker-compose.yml`：单容器部署（nginx + Node 透明转发器）
+
+生产服务器（`gzykzy.top`，宝塔）到原主接口机房 IP 直连会超时/重置；备用节点
+`f2f1ae5.appjx001.com:12345` 可达并返回同样的加密信封，Host 头仍保持原主域名即可。
+因此 relay 探测备用节点 IP，并在登录/详情/解析/流媒体请求中处理重定向和重试。
+
+线上地址：`https://xnm.gzykzy.top/`（容器 `127.0.0.1:18090`，宿主机 nginx TLS 反代）。
+
+备案号（取自 `www.gzykzy.top` 页脚）：`蜀ICP备2023033701号`，已写入 React 页脚。
+
+公网验收：搜索「仙逆」、专线① BBA、专线③ co、花絮① co_egg、独家① YKTX、云播①、备用①
+均可播放；专线② NBY 源站分段仍为占位图（原版 App 同样失败）。
+
+
+## 信封解析修正（2026-12）
+
+线上备用节点返回的详情响应会出现「长度表 A 被截断成很短前缀」的情况（例如只有 17 个字符），
+因此不能取最长合法 A 前缀，而要按 Python 客户端的做法：从 4 开始逐字符推进切点，
+满足「A 是 `0x..` 长度表 + 去掉 12 字节头后密文长度为 16 的倍数 + 整段解密后含 vod/page/total」
+的第一个位置即为正确边界。另外服务端会丢掉 A 段自身的 `=` 填充，拼接后 `=` 出现在字符串中间，
+前端 base64 解码需先忽略非字母表字符再补填充，否则 `atob` 会直接抛错。
+WebCrypto 的 AES-CBC 会校验 PKCS7 填充，探测切点时必须整段解密，不能只解前几块。

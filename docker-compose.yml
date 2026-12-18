@@ -1,0 +1,7 @@
+services:
+  xnm-cinema:
+    image: xnm-cinema:latest
+    container_name: xnm-cinema
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:18090:80"

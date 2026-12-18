@@ -6,6 +6,9 @@ import (
 	"io/fs"
 	"net"
 	"net/http"
+	"net/http/httputil"
+	"net/url"
+	"strings"
 	"time"
 )
 
@@ -26,6 +29,14 @@ func main() {
 	}
 	defer ln.Close()
 	files := http.FileServer(http.FS(root))
+	remote, err := url.Parse("https://xnm.gzykzy.top")
+	if err != nil {
+		panic(err)
+	}
+	proxy := httputil.NewSingleHostReverseProxy(remote)
+	proxy.ErrorHandler = func(w http.ResponseWriter, r *http.Request, e error) {
+		http.Error(w, "接口转发失败: "+e.Error(), 502)
+	}
 	host := ln.Addr().String()
 	server := http.Server{ReadHeaderTimeout: 5 * time.Second, Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Host != host {
@@ -33,6 +44,10 @@ func main() {
 			return
 		}
 		w.Header().Set("X-Frame-Options", "DENY")
+		if strings.HasPrefix(r.URL.Path, "/api/") {
+			proxy.ServeHTTP(w, r)
+			return
+		}
 		files.ServeHTTP(w, r)
 	})}
 	go server.Serve(ln)

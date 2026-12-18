@@ -15,12 +15,15 @@ import java.util.ArrayList;
 
 public final class MainActivity extends Activity {
     private static final int PICK = 1, SAVE = 2;
+    // 线上站点直接承担加解密接口与流媒体转发；断网时回退到内置静态资源。
+    private static final String REMOTE_HOME = "https://xnm.gzykzy.top/";
     private FrameLayout root;
     private WebView web;
     private View fullscreen;
     private WebChromeClient.CustomViewCallback exit;
     private ValueCallback<Uri[]> chooser;
     private String pendingFile;
+    private String wasLoaded = "";
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -42,6 +45,12 @@ public final class MainActivity extends Activity {
         web.setWebViewClient(new WebViewClient() {
             @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                 return local.serve(request);
+            }
+            @Override public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
+                if (request.isForMainFrame() && !REMOTE_HOME.equals(wasLoaded)) {
+                    wasLoaded = REMOTE_HOME;
+                    view.loadUrl(LocalAssets.HOME);
+                }
             }
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 if (!request.isForMainFrame() || !request.hasGesture()) return true;
@@ -90,7 +99,7 @@ public final class MainActivity extends Activity {
             }
             @Override public void onHideCustomView() { closeFullscreen(); }
         });
-        web.loadUrl(LocalAssets.HOME);
+        web.loadUrl(REMOTE_HOME);
     }
 
     private void closeFullscreen() {
