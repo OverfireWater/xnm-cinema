@@ -209,16 +209,22 @@ export default function App() {
   const [liveState, setLiveState] = React.useState({});
   function lineToEpisodes(d, name) {
     const line = d.lines[name] || { episodes: [] };
-    const playable = (line.episodes || []).filter((e) => /^https?:\/\//.test(e.url));
-    const source = playable.length ? playable : line.episodes || [];
-    return source.map((e, i) => ({
-      name: e.name || `第${i + 1}集`,
-      url: /^https?:\/\//.test(e.url) ? e.url : "",
-      sources: /^https?:\/\//.test(e.url) ? [{ name: `小柠檬·${name}`, url: e.url }] : [],
-    }));
+    return (line.episodes || []).map((e, i) => {
+      const plain = /^https?:\/\//.test(e.url);
+      return {
+        name: e.name || `第${i + 1}集`,
+        url: plain ? e.url : "",
+        token: e.url,
+        code: line.code,
+        parseApi: line.parseApi,
+        secret: line.secret,
+        sources: plain ? [{ name: `小柠檬·${name}`, url: e.url }] : [],
+      };
+    });
   }
   function buildLiveItem(x, d, lineName) {
     const names = Object.keys(d.lines || {});
+    const line = d.lines[lineName] || {};
     const episodes = lineToEpisodes(d, lineName);
     return {
       ...x,
@@ -230,45 +236,130 @@ export default function App() {
       episodes,
       lineName,
       lineNames: names,
+      lineCode: line.code,
+      parseApi: line.parseApi,
+      lineSecret: !!line.secret,
       playable: episodes.some((e) => e.url),
     };
+  }
+  async function resolveEpisodeUrl(ep, item) {
+    if (/^https?:\/\//.test(ep.url || "")) return ep.url;
+    const token = ep.token || ep.url || "";
+    if (!token) throw new Error("缺少原版播放令牌");
+    const params = new URLSearchParams({
+      token,
+      code: ep.code || item.lineCode || "",
+      api: ep.parseApi || item.parseApi || "",
+      secret: (ep.secret ?? item.lineSecret) ? "1" : "0",
+    });
+    const r = await fetch("/api/resolve?" + params.toString());
+    if (!r.ok) {
+      let msg = "解析失败";
+      try {
+        const j = await r.json();
+        if (j.error) msg = j.error;
+      } catch {}
+      throw new Error(msg);
+    }
+    const j = await r.json();
+    if (!j.url) throw new Error("解析结果缺少地址");
+    return j.url;
+  }
+  async function prepareItem(x, d, lineName, index = 0) {
+    const item = buildLiveItem(x, d, lineName);
+    if (!item.episodes.length) throw new Error("该线路没有可播剧集");
+    const idx = Math.max(0, Math.min(index, item.episodes.length - 1));
+    const ep = item.episodes[idx];
+    if (!/^https?:\/\//.test(ep.url || "")) {
+      message.loading({
+        content: `正在解析《${item.title}》${lineName} · ${ep.name}…`,
+        key: "resolve",
+        duration: 0,
+      });
+      try {
+        const url = await resolveEpisodeUrl(ep, item);
+        item.episodes[idx] = {
+          ...ep,
+          url,
+          sources: [{ name: `小柠檬·${lineName}`, url }],
+        };
+        item.playable = true;
+        message.success({
+          content: `《${item.title}》${lineName} 解析成功`,
+          key: "resolve",
+          duration: 1.5,
+        });
+      } catch (e) {
+        message.error({
+          content: `解析失败：${e.message || e}`,
+          key: "resolve",
+          duration: 3,
+        });
+        throw e;
+      }
+    }
+    item.startIndex = idx;
+    return item;
   }
   function openLive(x) {
     const cache = liveState[x.id];
     if (cache?.detail) {
-      play(buildLiveItem(x, cache.detail, cache.lineName));
+      const lineName = cache.lineName || Object.keys(cache.detail.lines || {})[0];
+      prepareItem(x, cache.detail, lineName, 0)
+        .then((item) => play(item))
+        .catch(() => {});
       return;
     }
     message.loading({ content: `正在拉取《${x.title}》线路…`, key: "live" });
     fetch("/api/detail?id=" + encodeURIComponent(x.vodId))
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error("详情失败"))))
-      .then((d) => {
+      .then(async (d) => {
         const names = Object.keys(d.lines || {});
         if (!names.length) throw new Error("该片暂无可播线路");
-        // 优先挑选地址已是明文 http(s) 的线路，其次「云播/备用」，最后兜底
-        const rank = (n) => {
-          const line = d.lines[n];
-          const plain = (line.episodes || []).filter((e) => /^https?:\/\//.test(e.url)).length;
-          return (plain ? 200 : 0) + (/云播|备用/.test(n) ? 100 : 0) + plain;
-        };
-        const pick = [...names].sort((a, b) => rank(b) - rank(a))[0];
-        const item = buildLiveItem(x, d, pick);
+        let item = null,
+          pick = null,
+          lastErr = null;
+        for (const n of names) {
+          try {
+            item = await prepareItem(x, d, n, 0);
+            pick = n;
+            break;
+          } catch (e) {
+            lastErr = e;
+          }
+        }
+        if (!item) throw lastErr || new Error("该片暂无可用播放源");
         setLiveState((s) => ({ ...s, [x.id]: { detail: d, lineName: pick } }));
         message.success({
-          content: `《${d.title}》· ${pick} · ${item.episodes.length} 集${item.playable ? "" : "（加密线路）"}`,
+          content: `《${d.title}》· ${pick} · ${item.episodes.length} 集`,
           key: "live",
         });
         play(item);
       })
       .catch((e) => message.error({ content: String(e.message || e), key: "live" }));
   }
-  function switchLine(x, name) {
+  async function switchLine(x, name, index = 0) {
     const cache = liveState[x.id];
     if (!cache?.detail) return;
-    const item = buildLiveItem(x, cache.detail, name);
-    setLiveState((s) => ({ ...s, [x.id]: { ...cache, lineName: name } }));
-    play(item);
-    if (!item.playable) message.info(`「${name}」是加密线路，地址需原版解析服务`);
+    try {
+      const item = await prepareItem(x, cache.detail, name, index);
+      setLiveState((s) => ({ ...s, [x.id]: { ...cache, lineName: name } }));
+      play(item);
+    } catch (e) {
+      message.error({ content: `线路切换失败：${e.message || e}`, key: "resolve" });
+    }
+  }
+  async function switchEpisode(x, index) {
+    const cache = liveState[x.id];
+    if (!cache?.detail) return;
+    const lineName = x.lineName || cache.lineName;
+    try {
+      const item = await prepareItem(x, cache.detail, lineName, index);
+      setLiveState((s) => ({ ...s, [x.id]: { ...cache, lineName } }));
+      play(item);
+    } catch (e) {
+      message.error({ content: `选集解析失败：${e.message || e}`, key: "resolve" });
+    }
   }
   function openItem(x) {
     if (x.link) {
@@ -841,11 +932,18 @@ export default function App() {
       </Modal>
       {active && (
         <Player
+          key={[
+            active.id,
+            active.lineName || "",
+            active.startIndex ?? 0,
+            active.episodes?.[active.startIndex ?? 0]?.url || "",
+          ].join("|")}
           item={active}
           record={history[active.id]}
           save={save}
           close={close}
-          onLine={(name) => switchLine(active, name)}
+          onLine={(name, index) => switchLine(active, name, index)}
+          onResolveEpisode={(index) => switchEpisode(active, index)}
         />
       )}
       <Modal

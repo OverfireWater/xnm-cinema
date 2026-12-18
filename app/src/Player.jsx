@@ -19,7 +19,7 @@ import { clock } from "./library";
 import PlayerNotes from "./PlayerNotes";
 import usePlayback from "./usePlayback";
 
-export default function Player({ item, record, save, close, onLine }) {
+export default function Player({ item, record, save, close, onLine, onResolveEpisode }) {
   const {
     video,
     attach,
@@ -33,7 +33,17 @@ export default function Player({ item, record, save, close, onLine }) {
     fallback,
     rate,
     setRate,
-  } = usePlayback(item, record, save);
+  } = usePlayback(item, record, save, onResolveEpisode);
+  function pickEpisode(i) {
+    const target = item.episodes?.[i];
+    if (!target) return;
+    const targetUrl = target.sources?.[0]?.url || target.url || "";
+    if (!/^https?:\/\//.test(targetUrl)) {
+      onResolveEpisode?.(i);
+      return;
+    }
+    select(i);
+  }
   const [sharing, share] = useState(false);
   const [notice, context] = message.useMessage();
   const title = `${item.title} · ${ep.name}`;
@@ -75,7 +85,15 @@ export default function Player({ item, record, save, close, onLine }) {
             showIcon
             title="所有线路播放失败，请检查地址、编码或跨域设置。"
             action={
-              <Button onClick={() => select(index, line)}>重新加载</Button>
+              <Button
+                onClick={() => {
+                  const currentUrl = sources?.[line]?.url || "";
+                  if (!/^https?:\/\//.test(currentUrl)) onResolveEpisode?.(index);
+                  else select(index, line);
+                }}
+              >
+                重新加载
+              </Button>
             }
           />
         ) : (
@@ -157,14 +175,14 @@ export default function Player({ item, record, save, close, onLine }) {
                 key={n}
                 size="small"
                 type={item.lineName === n ? "primary" : "default"}
-                onClick={() => onLine?.(n)}
+                onClick={() => onLine?.(n, index)}
               >
                 {n}
               </Button>
             ))}
             {!item.playable && (
               <Typography.Text type="warning">
-                该线路需原版解析服务，可切到其它线路
+                该线路为加密源，播放时自动解析
               </Typography.Text>
             )}
           </Flex>
@@ -175,13 +193,13 @@ export default function Player({ item, record, save, close, onLine }) {
               <Space.Compact>
                 <Button
                   disabled={index === 0}
-                  onClick={() => select(index - 1)}
+                  onClick={() => pickEpisode(index - 1)}
                 >
                   上一集
                 </Button>
                 <Button
                   disabled={index === item.episodes.length - 1}
-                  onClick={() => select(index + 1)}
+                  onClick={() => pickEpisode(index + 1)}
                 >
                   下一集
                 </Button>
@@ -192,7 +210,7 @@ export default function Player({ item, record, save, close, onLine }) {
                 key={i}
                 type={index === i ? "primary" : "default"}
                 onClick={() => {
-                  if (index !== i) select(i);
+                  if (index !== i) pickEpisode(i);
                 }}
               >
                 {e.name}

@@ -200,3 +200,128 @@ def parse_detail(payload_json):
             "episodes": eps,
         }
     return out
+
+
+# ---- 加密线路解析：secret_parse_api_url -> parse_api -> 直链 ----
+def _plain_candidates(text):
+    """遍历可能的长度表边界，解出所有可读的响应明文候选。"""
+    t = text.strip()
+    if len(t) <= 40:
+        return
+    bt = t[:-24]
+    for i in range(4, len(bt) - 32):
+        A = bt[:i]
+        try:
+            raw_a = _b64(A)
+        except Exception:
+            continue
+        if not raw_a.startswith(b"0x"):
+            continue
+        try:
+            table = raw_a.decode("latin1")
+        except Exception:
+            continue
+        if not re.fullmatch(r"(0x[0-9a-f]+)+", table):
+            continue
+        try:
+            B = _b64(bt[i:])
+        except Exception:
+            continue
+        if len(B) < 32:
+            continue
+        r = len(B) % 16
+        cuts = [r]
+        if r == 0:
+            cuts.append(16)
+        for cut in cuts:
+            ct = B[cut:]
+            n = len(ct) // 16 * 16
+            if n < 32:
+                continue
+            p = AES.new(KEY, AES.MODE_CBC, iv=b"\0" * 16).decrypt(ct[:n])
+            try:
+                yield unpad(p, 16)
+            except ValueError:
+                continue
+
+
+def _secret_parse_values(token, player_code):
+    """单次调用 secret_parse_api_url，返回本次响应中候选参数（按长度降序）。"""
+    import time, urllib.request, gzip
+
+    payload = {
+        "method": "secret_parse_api_url",
+        "data": {"url": token, "player_code": player_code, "token": ""},
+        "csrf": int(time.time() * 1000),
+    }
+    body = encrypt(payload)
+    req = urllib.request.Request(HOST, data=body.encode(), headers=UA, method="POST")
+    with urllib.request.urlopen(req, timeout=30) as r:
+        raw = r.read()
+    if raw[:2] == b"\x1f\x8b":
+        raw = gzip.decompress(raw)
+    t = raw.decode("latin1").strip()
+    explicit = set()
+    runs = set()
+    for q in _plain_candidates(t) or []:
+        for m in re.finditer(rb'"data":"([A-Za-z0-9+/=_-]{40,})"', q):
+            explicit.add(m.group(1).decode())
+        for m in re.finditer(rb"[A-Za-z0-9+/]{40,}={0,2}", q):
+            runs.add(m.group().decode())
+    vals = explicit or runs
+    return sorted(vals, key=len, reverse=True)
+
+
+def secret_parse_param(token, player_code, retries=15):
+    """单次取候选参数（最长优先）。"""
+    for _ in range(retries):
+        vals = _secret_parse_values(token, player_code)
+        if vals:
+            return vals[0]
+    return None
+
+
+def _parse_api_url(parse_api, param):
+    import urllib.request, gzip, urllib.parse
+
+    url = (parse_api or "") + urllib.parse.quote(param)
+    req = urllib.request.Request(
+        url,
+        headers={"user-agent": "Dart/3.13 (dart:io)", "accept-encoding": "gzip"},
+    )
+    with urllib.request.urlopen(req, timeout=25) as r:
+        raw = r.read()
+    if raw[:2] == b"\x1f\x8b":
+        raw = gzip.decompress(raw)
+    txt = raw.decode("utf-8", "replace").strip()
+    try:
+        obj = json.loads(txt)
+    except Exception:
+        obj = {}
+    u = obj.get("url") if isinstance(obj, dict) else None
+    if u:
+        return u
+    raise RuntimeError(f"parse_api 未返回 url: {txt[:200]}")
+
+
+def resolve_play_url(token, player_code, parse_api, secret=True, retries=20):
+    """把详情里的令牌解析成可直接播放的地址。
+
+    每次 secret_parse_api_url 响应里可能有多个候选（首个块缺失时会出现截断版本），
+    逐个用 parse_api 验证，失败则重试主线接口。
+    """
+    if not token:
+        raise RuntimeError("empty token")
+    if token.startswith("http://") or token.startswith("https://"):
+        return token
+    if not secret:
+        return _parse_api_url(parse_api, token)
+    last = None
+    for attempt in range(retries):
+        vals = _secret_parse_values(token, player_code)
+        for param in vals[:3]:
+            try:
+                return _parse_api_url(parse_api, param)
+            except Exception as e:
+                last = e
+    raise RuntimeError(f"解析 {player_code} 失败: {last}")

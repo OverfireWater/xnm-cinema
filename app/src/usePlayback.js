@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
-export default function usePlayback(item, record, save) {
+export default function usePlayback(item, record, save, onResolveEpisode) {
   const live = Boolean(item.live);
   const [video, attach] = useState(null);
   const [rate, setRate] = useState(1);
@@ -107,8 +107,13 @@ export default function usePlayback(item, record, save) {
       else if (
         localStorage.getItem("xnm.v1.autonext") !== "false" &&
         index + 1 < item.episodes.length
-      )
-        select(index + 1);
+      ) {
+        const next = index + 1;
+        const nextEp = item.episodes[next];
+        const nextUrl = nextEp?.sources?.[0]?.url || nextEp?.url || "";
+        if (/^https?:\/\//.test(nextUrl) || !onResolveEpisode) select(next);
+        else onResolveEpisode(next);
+      }
     };
     video.onloadedmetadata = () => {
       const time = positions.current[index];
