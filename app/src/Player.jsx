@@ -19,7 +19,7 @@ import { clock } from "./library";
 import PlayerNotes from "./PlayerNotes";
 import usePlayback from "./usePlayback";
 
-export default function Player({ item, record, save, close }) {
+export default function Player({ item, record, save, close, onLine }) {
   const {
     video,
     attach,
@@ -149,6 +149,26 @@ export default function Player({ item, record, save, close }) {
             </Typography.Text>
           )}
         </Flex>
+        {item.lineNames?.length > 1 && (
+          <Flex wrap gap={8} align="center">
+            <Typography.Text type="secondary">原版线路</Typography.Text>
+            {item.lineNames.map((n) => (
+              <Button
+                key={n}
+                size="small"
+                type={item.lineName === n ? "primary" : "default"}
+                onClick={() => onLine?.(n)}
+              >
+                {n}
+              </Button>
+            ))}
+            {!item.playable && (
+              <Typography.Text type="warning">
+                该线路需原版解析服务，可切到其它线路
+              </Typography.Text>
+            )}
+          </Flex>
+        )}
         {item.episodes.length > 1 && (
           <Flex wrap gap={8}>
             {!item.live && (

@@ -207,9 +207,36 @@ export default function App() {
   }
   const recorded = React.useRef(false);
   const [liveState, setLiveState] = React.useState({});
+  function lineToEpisodes(d, name) {
+    const line = d.lines[name] || { episodes: [] };
+    const playable = (line.episodes || []).filter((e) => /^https?:\/\//.test(e.url));
+    const source = playable.length ? playable : line.episodes || [];
+    return source.map((e, i) => ({
+      name: e.name || `第${i + 1}集`,
+      url: /^https?:\/\//.test(e.url) ? e.url : "",
+      sources: /^https?:\/\//.test(e.url) ? [{ name: `小柠檬·${name}`, url: e.url }] : [],
+    }));
+  }
+  function buildLiveItem(x, d, lineName) {
+    const names = Object.keys(d.lines || {});
+    const episodes = lineToEpisodes(d, lineName);
+    return {
+      ...x,
+      id: x.id,
+      genre: x.genre || "影视",
+      provider: "小柠檬",
+      desc: d.content || "",
+      art: d.art || x.art,
+      episodes,
+      lineName,
+      lineNames: names,
+      playable: episodes.some((e) => e.url),
+    };
+  }
   function openLive(x) {
-    if (liveState[x.id]?.item) {
-      play(liveState[x.id].item);
+    const cache = liveState[x.id];
+    if (cache?.detail) {
+      play(buildLiveItem(x, cache.detail, cache.lineName));
       return;
     }
     message.loading({ content: `正在拉取《${x.title}》线路…`, key: "live" });
@@ -218,35 +245,30 @@ export default function App() {
       .then((d) => {
         const names = Object.keys(d.lines || {});
         if (!names.length) throw new Error("该片暂无可播线路");
-        const pick =
-          names.find((n) => /云播|备用/.test(n)) || names[names.length - 1];
-        const line = d.lines[pick];
-        const episodes = (line.episodes || [])
-          .filter((e) => /^https?:\/\//.test(e.url))
-          .map((e) => ({ name: e.name, url: e.url, sources: [{ name: `小柠檬·${pick}`, url: e.url }] }));
-        const fallback = episodes.length
-          ? episodes
-          : (line.episodes || []).map((e, i) => ({
-              name: e.name || `第${i + 1}集`,
-              url: "",
-              sources: [],
-            }));
-        const item = {
-          ...x,
-          id: x.id,
-          genre: x.genre || "影视",
-          provider: "小柠檬",
-          desc: d.content || "",
-          art: d.art || x.art,
-          episodes: fallback,
-          lines: names.map((n) => ({ name: n, episodes: d.lines[n].episodes.length })),
+        // 优先挑选地址已是明文 http(s) 的线路，其次「云播/备用」，最后兜底
+        const rank = (n) => {
+          const line = d.lines[n];
+          const plain = (line.episodes || []).filter((e) => /^https?:\/\//.test(e.url)).length;
+          return (plain ? 200 : 0) + (/云播|备用/.test(n) ? 100 : 0) + plain;
         };
-        setLiveState((s) => ({ ...s, [x.id]: { item, detail: d } }));
-        message.success({ content: `《${d.title}》${pick} ${fallback.length} 集`, key: "live" });
-        if (episodes.length) play(item);
-        else message.warning("该线路地址需原版解析接口，已列出选集");
+        const pick = [...names].sort((a, b) => rank(b) - rank(a))[0];
+        const item = buildLiveItem(x, d, pick);
+        setLiveState((s) => ({ ...s, [x.id]: { detail: d, lineName: pick } }));
+        message.success({
+          content: `《${d.title}》· ${pick} · ${item.episodes.length} 集${item.playable ? "" : "（加密线路）"}`,
+          key: "live",
+        });
+        play(item);
       })
       .catch((e) => message.error({ content: String(e.message || e), key: "live" }));
+  }
+  function switchLine(x, name) {
+    const cache = liveState[x.id];
+    if (!cache?.detail) return;
+    const item = buildLiveItem(x, cache.detail, name);
+    setLiveState((s) => ({ ...s, [x.id]: { ...cache, lineName: name } }));
+    play(item);
+    if (!item.playable) message.info(`「${name}」是加密线路，地址需原版解析服务`);
   }
   function openItem(x) {
     if (x.link) {
@@ -823,6 +845,7 @@ export default function App() {
           record={history[active.id]}
           save={save}
           close={close}
+          onLine={(name) => switchLine(active, name)}
         />
       )}
       <Modal
