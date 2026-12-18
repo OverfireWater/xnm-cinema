@@ -100,6 +100,7 @@ export default function App() {
   const [busy, working] = useState(false);
   const [detail, setDetail] = useState(null);
   const [searchHits, setSearchHits] = useState([]);
+  const [searchNote, setSearchNote] = useState("");
   const all = [
     ...programs.slice(0, 3),
     ...files,
@@ -205,9 +206,55 @@ export default function App() {
           : 0;
   }
   const recorded = React.useRef(false);
+  const [liveState, setLiveState] = React.useState({});
+  function openLive(x) {
+    if (liveState[x.id]?.item) {
+      play(liveState[x.id].item);
+      return;
+    }
+    message.loading({ content: `正在拉取《${x.title}》线路…`, key: "live" });
+    fetch("/api/detail?id=" + encodeURIComponent(x.vodId))
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error("详情失败"))))
+      .then((d) => {
+        const names = Object.keys(d.lines || {});
+        if (!names.length) throw new Error("该片暂无可播线路");
+        const pick =
+          names.find((n) => /云播|备用/.test(n)) || names[names.length - 1];
+        const line = d.lines[pick];
+        const episodes = (line.episodes || [])
+          .filter((e) => /^https?:\/\//.test(e.url))
+          .map((e) => ({ name: e.name, url: e.url, sources: [{ name: `小柠檬·${pick}`, url: e.url }] }));
+        const fallback = episodes.length
+          ? episodes
+          : (line.episodes || []).map((e, i) => ({
+              name: e.name || `第${i + 1}集`,
+              url: "",
+              sources: [],
+            }));
+        const item = {
+          ...x,
+          id: x.id,
+          genre: x.genre || "影视",
+          provider: "小柠檬",
+          desc: d.content || "",
+          art: d.art || x.art,
+          episodes: fallback,
+          lines: names.map((n) => ({ name: n, episodes: d.lines[n].episodes.length })),
+        };
+        setLiveState((s) => ({ ...s, [x.id]: { item, detail: d } }));
+        message.success({ content: `《${d.title}》${pick} ${fallback.length} 集`, key: "live" });
+        if (episodes.length) play(item);
+        else message.warning("该线路地址需原版解析接口，已列出选集");
+      })
+      .catch((e) => message.error({ content: String(e.message || e), key: "live" }));
+  }
   function openItem(x) {
     if (x.link) {
       setDetail(x);
+      return;
+    }
+    if (x.xnm && x.vodId) {
+      openLive(x);
       return;
     }
     recorded.current = false;
@@ -227,20 +274,25 @@ export default function App() {
     const term = query.trim();
     if (!term) {
       setSearchHits([]);
+      setSearchNote("");
       return;
     }
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 2500);
-    fetch("/api/search?q=" + encodeURIComponent(term), {
-      signal: controller.signal,
-    })
+    let alive = true;
+    const started = Date.now();
+    fetch("/api/search?q=" + encodeURIComponent(term))
       .then((res) => (res.ok ? res.json() : { items: [] }))
-      .then((data) => setSearchHits((data.items || []).slice(0, 60)))
-      .catch(() => setSearchHits([]))
-      .finally(() => clearTimeout(timer));
+      .then((data) => {
+        if (!alive) return;
+        setSearchHits((data.items || []).slice(0, 60));
+        setSearchNote(data.total ? `原版共 ${data.total} 条` : "");
+      })
+      .catch(() => {
+        if (!alive) return;
+        setSearchHits([]);
+        setSearchNote("原版接口异常");
+      });
     return () => {
-      clearTimeout(timer);
-      controller.abort();
+      alive = false;
     };
   }, [query]);
   const local = all.filter((x) => (genre === "全部" || genre === x.genre));
@@ -512,7 +564,19 @@ export default function App() {
         )}
         {!page ? (
           <Browse
-            {...{ all, genre, filter, query, search, openItem, fav, add }}
+            {...{
+              all: [
+                ...searchHits.filter((x) => !all.some((y) => y.id === x.id)),
+                ...all,
+              ],
+              genre,
+              filter,
+              query,
+              search,
+              openItem,
+              fav,
+              add,
+            }}
           />
         ) : (
           <>
@@ -535,6 +599,7 @@ export default function App() {
                         ? sections[page]
                         : "全部影片"}
               </Title>
+              {query && searchNote && <Tag color="green">{searchNote}</Tag>}
               {page === 4 && account() && (
                 <Segmented
                   value={shared ? "共享" : "本机"}
