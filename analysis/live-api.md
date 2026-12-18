@@ -86,3 +86,26 @@
 的第一个位置即为正确边界。另外服务端会丢掉 A 段自身的 `=` 填充，拼接后 `=` 出现在字符串中间，
 前端 base64 解码需先忽略非字母表字符再补填充，否则 `atob` 会直接抛错。
 WebCrypto 的 AES-CBC 会校验 PKCS7 填充，探测切点时必须整段解密，不能只解前几块。
+
+
+## 评论接口（2026-12）
+
+| method | data | 说明 |
+|---|---|---|
+| `comment_list` | `{vid, pg, token:""}` | 评论列表，每页 20 条 |
+
+响应是完整 JSON（不是 vod/page 结构）：`{code:1, msg:"评论列表", page, pagecount, total, limit:20, data:[...]}`。
+每条评论字段：`comment_id / comment_pid(0 为顶层) / comment_name / user_name(脱敏) / user_portrait / comment_time("MM-DD") /
+comment_content / comment_up / comment_down / comment_report / reply_count / reply_list[]`，`reply_list` 最多内嵌 2 条，元素含
+`comment_id / comment_pid / comment_name / comment_content`。
+
+注意：参数名是 `vid`，传 `id` 会返回 `{"code":2,"msg":"参数验证失败"}`。写入类接口（`comment_add` 等）需要登录 token，
+未登录调用无副作用；`comment_up` / `comment_report` 等方法名在当前服务端不存在（`method not found`）。
+
+前端 `xnmCrypto.js`：`splitEnvelope` 探测条件增加 `"code"` 关键字以识别评论信封，`callJson()` 直接解析 JSON 明文。
+本地发布的评论保存在 `localStorage`（`xnm.v1.comments.<vid>`），点赞状态保存在 `xnm.v1.commentLikes`。
+
+## 分类接口（2026-12）
+
+`video_list` 的 tid：20 电视剧 / 21 电影 / 22 综艺 / 23 动漫 / 24 儿童 / 26 短剧 / 28 直播。
+首页七个货架即按此 tid 拉取（各取前 6），分类页支持分页与 `order`（最新/最热/好评）。

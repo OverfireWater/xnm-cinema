@@ -1,25 +1,42 @@
-import React, { useState } from "react";
-import { VideoPlayer, VideoSkin, Video } from "@videojs/react/video";
-import "@videojs/react/video/skin.css";
-import {
-  Alert,
-  Button,
-  Flex,
-  Modal,
-  Select,
-  Slider,
-  Space,
-  Tag,
-  Typography,
-  message,
-} from "antd";
-import { DesktopOutlined, ShareAltOutlined } from "@ant-design/icons";
-import MediaDownload from "./Download";
-import { clock } from "./library";
-import PlayerNotes from "./PlayerNotes";
+import React, { useEffect, useRef, useState } from "react";
 import usePlayback from "./usePlayback";
+import { clock } from "./library";
 
-export default function Player({ item, record, save, close, onLine, onResolveEpisode }) {
+const RATES = [0.5, 0.75, 1, 1.25, 1.5, 2, 3];
+
+function Icon({ d, size = 22, viewBox = "0 0 24 24" }) {
+  return (
+    <svg viewBox={viewBox} width={size} height={size} fill="currentColor" aria-hidden="true">
+      <path d={d} />
+    </svg>
+  );
+}
+
+const I = {
+  play: "M8 5.14v13.72a1 1 0 0 0 1.5.86l11-6.86a1 1 0 0 0 0-1.72l-11-6.86A1 1 0 0 0 8 5.14z",
+  pause: "M7 5h3.5v14H7zM13.5 5H17v14h-3.5z",
+  next: "M6 5.14v13.72a1 1 0 0 0 1.5.86l9-6.86V19a1 1 0 0 0 2 0V5a1 1 0 0 0-2 0v6.14l-9-6.86A1 1 0 0 0 6 5.14z",
+  prev: "M18 18.86V5.14a1 1 0 0 0-1.5-.86l-9 6.86V5a1 1 0 0 0-2 0v14a1 1 0 0 0 2 0v-6.14l9 6.86a1 1 0 0 0 1.5-.86z",
+  full: "M4 4h6v2H6v4H4V4zm10 0h6v6h-2V6h-4V4zM4 14h2v4h4v2H4v-6zm14 0h2v6h-6v-2h4v-4z",
+  lock: "M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 1 1 6 0v3H9z",
+  retry: "M12 5V2L7 6l5 4V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z",
+  list: "M4 6h16v2H4zm0 5h16v2H4zm0 5h10v2H4z",
+  close: "M6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12 19 6.4 17.6 5 12 10.6z",
+};
+
+export default function Player({
+  item,
+  record,
+  save,
+  close,
+  onLine,
+  onResolveEpisode,
+  onIndex,
+  lines = [],
+  lineName = "",
+  fullscreen,
+  setFullscreen,
+}) {
   const {
     video,
     attach,
@@ -27,248 +44,267 @@ export default function Player({ item, record, save, close, onLine, onResolveEpi
     line,
     ep,
     sources,
-    url,
-    select,
     failed,
     fallback,
     rate,
     setRate,
+    buffering,
+    select,
   } = usePlayback(item, record, save, onResolveEpisode);
+  const [ctrl, setCtrl] = useState(true);
+  const [locked, setLocked] = useState(false);
+  const [menu, setMenu] = useState("");
+  const [seek, setSeek] = useState(null);
+  const [time, setTime] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const hide = useRef(null);
+  const box = useRef(null);
+
+  useEffect(() => onIndex?.(index), [index, onIndex]);
+
+  /* 控制层自动隐藏 */
+  useEffect(() => {
+    if (!ctrl || locked || menu) return;
+    clearTimeout(hide.current);
+    hide.current = setTimeout(() => setCtrl(false), 3500);
+    return () => clearTimeout(hide.current);
+  }, [ctrl, locked, menu, time]);
+
+  useEffect(() => {
+    if (!video) return;
+    const t = () => setTime(video.currentTime || 0);
+    const d = () => setDuration(Number.isFinite(video.duration) ? video.duration : 0);
+    video.addEventListener("timeupdate", t);
+    video.addEventListener("durationchange", d);
+    video.addEventListener("loadedmetadata", d);
+    return () => {
+      video.removeEventListener("timeupdate", t);
+      video.removeEventListener("durationchange", d);
+      video.removeEventListener("loadedmetadata", d);
+    };
+  }, [video]);
+
+  useEffect(() => {
+    const f = () => setFullscreen(!!document.fullscreenElement);
+    document.addEventListener("fullscreenchange", f);
+    return () => document.removeEventListener("fullscreenchange", f);
+  }, [setFullscreen]);
+
+  function toggleFull() {
+    const el = box.current;
+    if (!el) return;
+    if (document.fullscreenElement) document.exitFullscreen?.();
+    else el.requestFullscreen?.().catch(() => {});
+  }
+
   function pickEpisode(i) {
     const target = item.episodes?.[i];
     if (!target) return;
+    setMenu("");
     const targetUrl = target.sources?.[0]?.url || target.url || "";
-    if (!/^https?:\/\//.test(targetUrl)) {
-      onResolveEpisode?.(i);
-      return;
-    }
-    select(i);
+    if (!/^https?:\/\//.test(targetUrl)) onResolveEpisode?.(i);
+    else select(i);
   }
-  const [sharing, share] = useState(false);
-  const [notice, context] = message.useMessage();
-  const title = `${item.title} · ${ep.name}`;
-  const link = new URL(url, location.href);
-  const shareable =
-    !item.local &&
-    !url.startsWith("/") &&
-    ["http:", "https:"].includes(link.protocol);
-  async function action(fn) {
-    try {
-      await fn();
-    } catch (e) {
-      if (e.name !== "AbortError")
-        notice.warning("当前设备未提供此功能，或操作已取消。");
-    }
-  }
-  return (
-    <Modal
-      open
-      width={1024}
-      centered
-      title={title}
-      footer={null}
-      onCancel={close}
-    >
-      {context}
 
-      <Flex vertical gap={12}>
-        <VideoPlayer>
-          <VideoSkin
-            style={{ width: "100%", aspectRatio: "16/9", maxHeight: "60vh" }}
-          >
-            <Video ref={attach} playsInline />
-          </VideoSkin>
-        </VideoPlayer>
-        {failed ? (
-          <Alert
-            type="warning"
-            showIcon
-            title="所有线路播放失败，请检查地址、编码或跨域设置。"
-            action={
-              <Button
-                onClick={() => {
-                  const currentUrl = sources?.[line]?.url || "";
-                  if (!/^https?:\/\//.test(currentUrl)) onResolveEpisode?.(index);
-                  else select(index, line);
-                }}
-              >
-                重新加载
-              </Button>
-            }
-          />
-        ) : (
-          fallback && (
-            <Alert
-              type="info"
-              showIcon
-              title={`播放异常，已自动切换至${sources[line].name}`}
-            />
-          )
-        )}
-        <Flex wrap gap={10} align="center">
-          {item.live && <Tag color="red">直播</Tag>}
-          <Select
-            aria-label="播放线路"
-            style={{ width: 150 }}
-            value={line}
-            options={sources.map((s, value) => ({ value, label: s.name }))}
-            onChange={(v) => select(index, v)}
-          />
-          {!item.live && (
-            <Select
-              aria-label="倍速"
-              style={{ width: 110 }}
-              value={rate}
-              options={[0.5, 0.75, 1, 1.25, 1.5, 2].map((value) => ({
-                value,
-                label: value + " 倍速",
-              }))}
-              onChange={setRate}
-            />
-          )}
-          {"remote" in HTMLMediaElement.prototype && (
-            <Button
-              icon={<DesktopOutlined />}
-              onClick={() => action(() => video.remote.prompt())}
+  const pct = duration ? (seek ?? time) / duration : 0;
+  const showPanel = ctrl || locked || menu || failed;
+
+  return (
+    <div
+      ref={box}
+      className={"xp" + (fullscreen ? " is-full" : "") + (showPanel ? " show" : "")}
+      onClick={(e) => {
+        e.stopPropagation();
+        if (menu) return setMenu("");
+        setCtrl((c) => !c);
+      }}
+    >
+      <video ref={attach} playsInline />
+
+      {/* 加载 */}
+      {buffering && !failed ? (
+        <div className="xp-spin">
+          <span className="spinner" />
+        </div>
+      ) : null}
+
+      {/* 失败：与原版一致，居中提示 + 换源 / 重试 */}
+      {failed ? (
+        <div className="xp-fail" onClick={(e) => e.stopPropagation()}>
+          <div className="xp-fail-text">视频加载失败</div>
+          <div className="xp-fail-btns">
+            <button type="button" onClick={() => onLine?.("__menu__")}>
+              <Icon d={I.list} size={16} /> 换源
+            </button>
+            <button type="button" onClick={() => select(index, line)}>
+              <Icon d={I.retry} size={16} /> 重试
+            </button>
+          </div>
+        </div>
+      ) : null}
+
+      {/* 控制层 */}
+      {showPanel && !failed ? (
+        <div className="xp-ctrl" onClick={(e) => e.stopPropagation()}>
+          <div className="xp-top">
+            <button type="button" className="xp-btn" aria-label="返回" onClick={close}>
+              <Icon d="M15.4 5 8.4 12l7 7 1.4-1.4-5.6-5.6 5.6-5.6z" />
+            </button>
+            <div className="xp-title" onClick={(e) => e.stopPropagation()}>
+              <div className="xp-title-name">
+                {item.title}
+                {item.episodes?.length > 1 ? ` · ${ep.name}` : ""}
+              </div>
+              {lineName ? <div className="xp-title-line">{lineName}</div> : null}
+            </div>
+            <button
+              type="button"
+              className={"xp-btn" + (locked ? " on" : "")}
+              aria-label="锁定"
+              onClick={() => setLocked((v) => !v)}
             >
-              投屏
-            </Button>
-          )}
-          {!item.live && (
-            <MediaDownload
-              key={url}
-              url={url}
-              title={item.title + "-" + ep.name}
-              episode={ep}
-              item={item}
-            />
-          )}
-          {navigator.userAgent.includes("XNMMobile") && (
-            <Button href="xnm://pip">画中画</Button>
-          )}
-          <Button icon={<ShareAltOutlined />} onClick={() => share(true)}>
-            分享
-          </Button>
-          <Space>
-            亮度
-            <Slider
-              style={{ width: 90 }}
-              min={30}
-              max={150}
-              defaultValue={100}
-              onChange={(v) => {
-                video.style.filter = `brightness(${v}%)`;
-              }}
-            />
-          </Space>
-          {!item.live && record?.index === index && record.time > 0 && (
-            <Typography.Text type="secondary">
-              进度 {clock(record.time)}
-            </Typography.Text>
-          )}
-        </Flex>
-        {item.lineNames?.length > 1 && (
-          <Flex wrap gap={8} align="center">
-            <Typography.Text type="secondary">原版线路</Typography.Text>
-            {item.lineNames.map((n) => (
-              <Button
-                key={n}
-                size="small"
-                type={item.lineName === n ? "primary" : "default"}
-                onClick={() => onLine?.(n, index)}
-              >
-                {n}
-              </Button>
-            ))}
-            {!item.playable && (
-              <Typography.Text type="warning">
-                该线路为加密源，播放时自动解析
-              </Typography.Text>
-            )}
-          </Flex>
-        )}
-        {item.episodes.length > 1 && (
-          <Flex wrap gap={8}>
-            {!item.live && (
-              <Space.Compact>
-                <Button
-                  disabled={index === 0}
-                  onClick={() => pickEpisode(index - 1)}
+              <Icon d={I.lock} size={20} />
+            </button>
+          </div>
+
+          {!locked ? (
+            <>
+              <div className="xp-center">
+                {item.episodes?.length > 1 && index > 0 ? (
+                  <button type="button" className="xp-btn big" aria-label="上一集" onClick={() => pickEpisode(index - 1)}>
+                    <Icon d={I.prev} size={30} />
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  className="xp-btn big"
+                  aria-label={video?.paused ? "播放" : "暂停"}
+                  onClick={() => video?.paused ? video.play().catch(() => {}) : video?.pause()}
                 >
-                  上一集
-                </Button>
-                <Button
-                  disabled={index === item.episodes.length - 1}
-                  onClick={() => pickEpisode(index + 1)}
+                  <Icon d={video?.paused ? I.play : I.pause} size={38} />
+                </button>
+                {item.episodes?.length > 1 && index + 1 < item.episodes.length ? (
+                  <button type="button" className="xp-btn big" aria-label="下一集" onClick={() => pickEpisode(index + 1)}>
+                    <Icon d={I.next} size={30} />
+                  </button>
+                ) : null}
+              </div>
+
+              <div className="xp-bottom">
+                <div className="xp-menus">
+                  {item.episodes?.length > 1 ? (
+                    <button type="button" className={"xp-chip" + (menu === "ep" ? " on" : "")} onClick={() => setMenu(menu === "ep" ? "" : "ep")}>
+                      选集
+                    </button>
+                  ) : null}
+                  {lines.length > 1 ? (
+                    <button type="button" className={"xp-chip" + (menu === "line" ? " on" : "")} onClick={() => setMenu(menu === "line" ? "" : "line")}>
+                      换源
+                    </button>
+                  ) : null}
+                  {!item.live ? (
+                    <button type="button" className={"xp-chip" + (menu === "rate" ? " on" : "")} onClick={() => setMenu(menu === "rate" ? "" : "rate")}>
+                      {rate === 1 ? "倍速" : `${rate}x`}
+                    </button>
+                  ) : null}
+                  <span className="xp-flex" />
+                  <button type="button" className="xp-btn" aria-label="全屏" onClick={toggleFull}>
+                    <Icon d={I.full} size={20} />
+                  </button>
+                </div>
+
+                <div
+                  className="xp-bar"
+                  onClick={(e) => e.stopPropagation()}
+                  onMouseDown={(e) => {
+                    const seekTo = (ev) => {
+                      const r = e.currentTarget.getBoundingClientRect();
+                      const p = Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width));
+                      setSeek(p * duration);
+                      return p;
+                    };
+                    const move = (ev) => seekTo(ev);
+                    const up = (ev) => {
+                      const p = seekTo(ev);
+                      if (video) video.currentTime = p * duration;
+                      setSeek(null);
+                      window.removeEventListener("mousemove", move);
+                      window.removeEventListener("mouseup", up);
+                    };
+                    window.addEventListener("mousemove", move);
+                    window.addEventListener("mouseup", up);
+                  }}
                 >
-                  下一集
-                </Button>
-              </Space.Compact>
-            )}
-            {item.episodes.map((e, i) => (
-              <Button
-                key={i}
-                type={index === i ? "primary" : "default"}
-                onClick={() => {
-                  if (index !== i) pickEpisode(i);
-                }}
-              >
-                {e.name}
-              </Button>
-            ))}
-          </Flex>
-        )}
-        <PlayerNotes
-          key={JSON.stringify([item.id, index])}
-          item={item}
-          index={index}
-          ep={ep}
-          video={video}
-        />
-      </Flex>
-      <Modal
-        open={sharing}
-        title="分享"
-        onCancel={() => share(false)}
-        footer={null}
-      >
-        <Typography.Paragraph copyable>{title}</Typography.Paragraph>
-        {shareable ? (
-          <Typography.Paragraph copyable style={{ overflowWrap: "anywhere" }}>
-            {link.href}
-          </Typography.Paragraph>
-        ) : (
-          <Typography.Paragraph type="secondary">
-            本地文件仅分享标题。
-          </Typography.Paragraph>
-        )}
-        {sharing && navigator.userAgent.includes("XNMMobile") && (
-          <Button
-            href={
-              "xnm://share?text=" +
-              encodeURIComponent(title + (shareable ? " " + link.href : ""))
-            }
-          >
-            系统分享
-          </Button>
-        )}
-        {navigator.share && (
-          <Button
-            type="primary"
-            onClick={() =>
-              action(() =>
-                navigator.share({
-                  title,
-                  text: title,
-                  ...(shareable && { url: link.href }),
-                }),
-              )
-            }
-          >
-            系统分享
-          </Button>
-        )}
-      </Modal>
-    </Modal>
+                  <div className="xp-bar-track" />
+                  <div className="xp-bar-fill" style={{ width: pct * 100 + "%" }} />
+                  <div className="xp-bar-knob" style={{ left: pct * 100 + "%" }} />
+                </div>
+                <div className="xp-time">
+                  <span>{clock(seek ?? time)}</span>
+                  <span>{duration ? `/ ${clock(duration)}` : ""}</span>
+                </div>
+              </div>
+            </>
+          ) : (
+            <div className="xp-locked-hint">已锁定，点击锁按钮解除</div>
+          )}
+        </div>
+      ) : null}
+
+      {/* 侧边面板：选集 / 换源 / 倍速 */}
+      {menu && !locked ? (
+        <div className="xp-panel" onClick={(e) => e.stopPropagation()}>
+          <div className="xp-panel-head">
+            <span>{menu === "ep" ? "选集" : menu === "line" ? "换源" : "倍速"}</span>
+            <button type="button" className="xp-btn" aria-label="关闭" onClick={() => setMenu("")}>
+              <Icon d={I.close} size={20} />
+            </button>
+          </div>
+          <div className="xp-panel-body">
+            {menu === "ep"
+              ? item.episodes.map((e, i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    className={"xp-cell" + (i === index ? " on" : "")}
+                    onClick={() => pickEpisode(i)}
+                  >
+                    {e.name}
+                    {record?.index === i && record.time > 3 && i !== index ? (
+                      <span className="xp-cell-sub">{clock(record.time)}</span>
+                    ) : null}
+                  </button>
+                ))
+              : menu === "line"
+                ? lines.map((n) => (
+                    <button
+                      key={n}
+                      type="button"
+                      className={"xp-cell" + (n === lineName ? " on" : "")}
+                      onClick={() => {
+                        setMenu("");
+                        onLine?.(n, index);
+                      }}
+                    >
+                      {n}
+                    </button>
+                  ))
+                : RATES.map((r) => (
+                    <button
+                      key={r}
+                      type="button"
+                      className={"xp-cell" + (rate === r ? " on" : "")}
+                      onClick={() => {
+                        setRate(r);
+                        setMenu("");
+                      }}
+                    >
+                      {r === 1 ? "正常" : `${r}x`}
+                    </button>
+                  ))}
+          </div>
+        </div>
+      ) : null}
+    </div>
   );
 }

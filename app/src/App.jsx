@@ -21,7 +21,6 @@ import {
 } from "@ant-design/icons";
 import Browse, { GENRES } from "./Browse";
 import { parseList, persistent, source } from "./library";
-import programs from "./programs.json";
 import classics from "./classics.json";
 import xianni from "./xianni.json";
 import zhetian from "./zhetian.json";
@@ -44,7 +43,6 @@ import RankingPage from "./pages/RankingPage";
 const { Text, Paragraph } = Typography;
 
 const BASE = [
-  ...programs,
   ...classics,
   xianni,
   zhetian,
@@ -70,15 +68,13 @@ export default function App() {
 
   const [detailState, setDetailState] = useState(null);
   const [pendingEp, setPendingEp] = useState(null);
-  const [linkDetail, setLinkDetail] = useState(null);
   const [adding, add] = useState(false);
-  const [askOpen, setAskOpen] = useState(false);
-  const [askText, setAskText] = useState("");
-  const [showNotices, setShowNotices] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [full, setFull] = useState(false);
   const [period, setPeriod] = useState("本周热播");
 
   const [active, play] = useState(null);
+  const [resolving, setResolving] = useState("");
 
   const indexAll = useMemo(() => {
     const seen = new Set();
@@ -126,7 +122,9 @@ export default function App() {
           status: vi.vod_isend
             ? "已完结"
             : vi.vod_remarks
-              ? `更新至${vi.vod_remarks}集`
+              ? /更新|全/.test(vi.vod_remarks)
+                ? vi.vod_remarks
+                : `更新至${vi.vod_remarks}集`
               : "",
           year: vi.vod_year || "",
           area: vi.vod_area || "",
@@ -248,11 +246,7 @@ export default function App() {
     const at = Math.max(0, Math.min(index, item.episodes.length - 1));
     const ep = item.episodes[at];
     if (!/^https?:\/\//.test(ep.url || "")) {
-      message.loading({
-        content: `正在解析 ${lineName} · ${ep.name}…`,
-        key: "resolve",
-        duration: 0,
-      });
+      setResolving(`${lineName} · ${ep.name}`);
       try {
         const resolved = await xnmResolve({
           token: ep.token,
@@ -273,22 +267,14 @@ export default function App() {
           ],
         };
         item.playable = true;
-        message.success({
-          content: `${lineName} 解析成功`,
-          key: "resolve",
-          duration: 1.5,
-        });
       } catch (e) {
-        message.error({
-          content: `解析失败：${e?.message || e}`,
-          key: "resolve",
-          duration: 3,
-        });
+        setResolving("");
+        message.error(`解析失败：${e?.message || e}`);
         return;
       }
+      setResolving("");
     }
     play(item);
-    window.scrollTo(0, 0);
   }
 
   useEffect(() => {
@@ -312,17 +298,23 @@ export default function App() {
     play(null);
   }
 
+  /* 收藏时把卡片快照一起存，线上条目不在本地索引里也能在收藏页回显 */
+  const [starCards, saveStarCards] = persistent("starCards", {});
   function toggleStar(x) {
     if (!x) return;
-    star(stars.includes(x.id) ? stars.filter((i) => i !== x.id) : [x.id, ...stars]);
+    if (stars.includes(x.id)) {
+      star(stars.filter((i) => i !== x.id));
+      const next = { ...starCards };
+      delete next[x.id];
+      saveStarCards(next);
+    } else {
+      star([x.id, ...stars]);
+      saveStarCards({ ...starCards, [x.id]: x });
+    }
   }
 
   function openItem(x) {
     if (!x) return;
-    if (x.link) {
-      setLinkDetail(x);
-      return;
-    }
     if (x.xnm || x.vodId) {
       openDetail(x);
       return;
@@ -509,11 +501,37 @@ export default function App() {
   const rankingRows = scoredRows.length ? scoredRows : indexAll.slice(0, 24);
   const rankFallback = !scoredRows.length;
 
-  const favorites = stars.map((id) => itemById.get(id)).filter(Boolean);
+  const favorites = stars
+    .map((id) => itemById.get(id) || starCards[id])
+    .filter(Boolean);
 
   const isSearch = route === "search";
   const isDetail = route === "detail";
   const showTab = route === "home" || route === "rank" || route === "me";
+
+  /* 播放器内嵌在详情页顶部；非详情页（下载/本地）仍走全屏覆盖层 */
+  const playerNode = active ? (
+    <Player
+      key={[
+        active.id,
+        active.lineName || "",
+        active.startIndex ?? 0,
+        active.episodes?.[active.startIndex ?? 0]?.url || "",
+      ].join("|")}
+      item={active}
+      record={history[active.id]}
+      save={save}
+      close={closePlayer}
+      onLine={(name, i) => switchLine(name, i ?? 0)}
+      onResolveEpisode={(i) => startPlay(i)}
+      lines={active.lineNames || []}
+      lineName={active.lineName || ""}
+      fullscreen={full}
+      setFullscreen={setFull}
+    />
+  ) : null;
+  /* 非详情页（本地文件 / 下载）播放时，播放器以覆盖层形式出现 */
+  const overlayPlayer = active && route !== "detail" ? playerNode : null;
 
   return (
     <div className="xnm-app" style={showTab ? undefined : { paddingBottom: 26 }}>
@@ -570,13 +588,7 @@ export default function App() {
 
       <main className="xnm-main">
         {route === "home" ? (
-          <Browse
-            all={indexAll}
-            genre={genre}
-            onOpen={openItem}
-            onGenre={setGenre}
-            onAdd={() => add(true)}
-          />
+          <Browse genre={genre} onOpen={openItem} onGenre={setGenre} />
         ) : null}
 
         {route === "rank" ? (
@@ -596,19 +608,6 @@ export default function App() {
             starCount={stars.length}
             downloadCount={0}
             onNav={(k) => go(k, "me")}
-            onShare={() => {
-              const url = `${location.origin}/`;
-              if (navigator.share)
-                navigator
-                  .share({ title: "小柠檬", text: "来看小柠檬片库", url })
-                  .catch(() => {});
-              else {
-                navigator.clipboard?.writeText(url);
-                message.success("链接已复制");
-              }
-            }}
-            onMessages={() => setShowNotices(true)}
-            onRequest={() => setAskOpen(true)}
             onSettings={() => setShowSettings(true)}
           />
         ) : null}
@@ -632,11 +631,15 @@ export default function App() {
             onBack={() => go(backTo)}
             onRetry={() => detailState.card && openDetail(detailState.card)}
             onPlay={(i) => startPlay(i)}
+            onStop={closePlayer}
             line={detailState.line || detailState.view?.lineNames?.[0] || ""}
             onLine={(name) => switchLine(name, 0)}
             liked={stars.includes(detailState.card?.id)}
             onFav={() => toggleStar(detailState.card)}
             record={history[detailState.card?.id]}
+            playing={!!active && active.id === detailState.card?.id}
+            resolving={resolving}
+            player={active && active.id === detailState.card?.id ? playerNode : null}
           />
         ) : null}
 
@@ -707,37 +710,13 @@ export default function App() {
         ) : null}
       </main>
 
+      <IcpFooter />
       {showTab ? (
         <TabBar
           active={route === "me" ? "me" : route === "rank" ? "rank" : "home"}
           onChange={nav}
         />
       ) : null}
-      <IcpFooter />
-
-      <Modal
-        open={!!linkDetail}
-        onCancel={() => setLinkDetail(null)}
-        title={linkDetail?.title}
-        footer={null}
-      >
-        {linkDetail ? (
-          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-            <Text type="secondary">此条仅有平台搜索入口，请在平台核对正片。</Text>
-            <Button
-              type="primary"
-              href={linkDetail.link}
-              target={navigator.userAgent.includes("XNMMobile") ? "_self" : "_blank"}
-              rel="noreferrer"
-            >
-              前往{linkDetail.provider || "平台"}
-            </Button>
-            <Paragraph copyable={{ text: linkDetail.link }} style={{ margin: 0 }}>
-              {linkDetail.link}
-            </Paragraph>
-          </div>
-        ) : null}
-      </Modal>
 
       <Modal
         open={adding}
@@ -825,55 +804,6 @@ export default function App() {
       </Modal>
 
       <Modal
-        open={askOpen}
-        onCancel={() => setAskOpen(false)}
-        title="留言求片"
-        footer={null}
-      >
-        <Input.TextArea
-          rows={4}
-          maxLength={200}
-          placeholder="写下你想看的片名，方便后续整理接入。"
-          value={askText}
-          onChange={(e) => setAskText(e.target.value)}
-        />
-        <Button
-          type="primary"
-          style={{ marginTop: 14 }}
-          onClick={() => {
-            const text = askText.trim();
-            if (!text) return;
-            try {
-              const list = JSON.parse(localStorage.getItem("xnm.requests") || "[]");
-              list.unshift({ text, at: Date.now() });
-              localStorage.setItem("xnm.requests", JSON.stringify(list.slice(0, 50)));
-            } catch {}
-            setAskText("");
-            setAskOpen(false);
-            message.success("已记录你的求片");
-          }}
-        >
-          提交
-        </Button>
-      </Modal>
-
-      <Modal
-        open={showNotices}
-        onCancel={() => setShowNotices(false)}
-        title="系统消息"
-        footer={null}
-      >
-        <div className="legacy-note" style={{ lineHeight: 1.8 }}>
-          · 原版接口与加密线路已接入，搜索、详情、播放均为原版数据。
-          <br />· 观看记录与播放进度只保存在本机浏览器。
-          <br />· 专线②（NBY）源站分段异常，原版 App 同样提示视频加载失败。
-        </div>
-        <Button type="primary" style={{ marginTop: 14 }} onClick={() => setShowNotices(false)}>
-          知道了
-        </Button>
-      </Modal>
-
-      <Modal
         open={showSettings}
         onCancel={() => setShowSettings(false)}
         title="设置"
@@ -908,27 +838,12 @@ export default function App() {
             <Button onClick={() => localStorage.removeItem(HIST_KEY)}>清空搜索历史</Button>
           </div>
           <Paragraph type="secondary" style={{ margin: 0 }}>
-            版本 2.2.1 复刻版 · 备案号 蜀ICP备2023033701号
+            版本 2.2.1 · 备案号 蜀ICP备2023033701号
           </Paragraph>
         </div>
       </Modal>
 
-      {active ? (
-        <Player
-          key={[
-            active.id,
-            active.lineName || "",
-            active.startIndex ?? 0,
-            active.episodes?.[active.startIndex ?? 0]?.url || "",
-          ].join("|")}
-          item={active}
-          record={history[active.id]}
-          save={save}
-          close={closePlayer}
-          onLine={(name, i) => switchLine(name, i ?? 0)}
-          onResolveEpisode={(i) => startPlay(i)}
-        />
-      ) : null}
+      {overlayPlayer ? <div className="xp-overlay">{overlayPlayer}</div> : null}
     </div>
   );
 }

@@ -144,7 +144,7 @@ async function postRaw(body, attempts = 4) {
         body,
       });
       if (!res.ok) {
-        last = new Error(`原版接口 HTTP ${res.status}`);
+        last = new Error(`服务请求失败（HTTP ${res.status}）`);
       } else {
         const buf = await res.arrayBuffer();
         return dec.decode(new Uint8Array(buf));
@@ -154,7 +154,7 @@ async function postRaw(body, attempts = 4) {
     }
     await new Promise((r) => setTimeout(r, 220 * (i + 1)));
   }
-  throw last || new Error("原版接口请求失败");
+  throw last || new Error("服务请求失败，请稍后重试");
 }
 
 /**
@@ -190,7 +190,12 @@ async function splitEnvelope(text) {
       continue;
     }
     const sample = dec.decode(probe);
-    if (sample.includes('"vod') || sample.includes('"page"') || sample.includes('"total"'))
+    if (
+      sample.includes('"vod') ||
+      sample.includes('"page"') ||
+      sample.includes('"total"') ||
+      /^\s*\{"code"/.test(sample)
+    )
       return { table, rest, keytail };
   }
   return null;
@@ -258,6 +263,22 @@ function salvage(plain) {
   return out;
 }
 
+/**
+ * 通用响应解析：优先按 vod/page/total 结构，否则按 JSON 对象整体解析
+ * （评论、配置等接口的明文是完整 JSON）。
+ */
+function parsePlain(plain) {
+  const obj = salvage(plain);
+  if (obj.vod_info || obj.data || obj.total) return obj;
+  const text = dec.decode(plain);
+  const start = text.indexOf("{");
+  if (start >= 0) {
+    const o = firstJsonObject(text.slice(start));
+    if (o && typeof o === "object") return o;
+  }
+  return obj;
+}
+
 async function open(text) {
   const env = await splitEnvelope(text);
   if (!env) return {};
@@ -274,20 +295,42 @@ async function open(text) {
     } catch {
       continue;
     }
-    const obj = salvage(plain);
-    if (obj.vod_info || obj.data || obj.total) return obj;
+    const obj = parsePlain(plain);
+    if (obj.vod_info || obj.data || obj.total || obj.code) return obj;
   }
   return {};
+}
+
+async function openJson(text) {
+  const t = String(text || "").trim();
+  if (/^\s*\{/.test(t)) {
+    try {
+      return JSON.parse(t);
+    } catch {
+      return {};
+    }
+  }
+  const env = await splitEnvelope(t);
+  if (!env) return {};
+  const n = Math.floor((env.rest.length - 12) / 16) * 16;
+  try {
+    const plain = await aesDecrypt(env.rest.slice(12, 12 + n), ZERO_IV);
+    const text = dec.decode(plain);
+    const start = text.indexOf("{");
+    const o = firstJsonObject(text.slice(start));
+    if (o && typeof o === "object") return o;
+  } catch {}
+  return open(t);
 }
 
 export async function call(method, data) {
   return open(await postRaw(await seal({ method, data })));
 }
 
-export const search = (text) => searchPage(text, 1);
-
-export const searchPage = (text, pg = 1) =>
-  call("search", { pg, text, token: "" });
+/** 评论、配置等返回完整 JSON 的接口 */
+export async function callJson(method, data) {
+  return openJson(await postRaw(await seal({ method, data })));
+}
 
 export const videoList = (tid, pg = 1, order = "最新") =>
   call("video_list", {
@@ -300,6 +343,15 @@ export const videoList = (tid, pg = 1, order = "最新") =>
     order,
     token: "",
   });
+
+/* ------------------------- 评论 ------------------------- */
+export const commentList = (vid, pg = 1) =>
+  callJson("comment_list", { vid, pg, token: "" });
+
+export const search = (text) => searchPage(text, 1);
+
+export const searchPage = (text, pg = 1) =>
+  call("search", { pg, text, token: "" });
 
 export const videoDetail = (id) =>
   call("video_detail", {
@@ -502,7 +554,7 @@ async function makeHlsPlayable(finalUrl) {
  * 返回 { url, hls }：hls=true 时 url 是浏览器内重写后的 blob 播放列表。
  */
 export async function resolvePlayUrl({ token, code, api, secret }) {
-  if (!token) throw new Error("缺少原版播放令牌");
+  if (!token) throw new Error("缺少播放地址");
   let finalUrl = token;
   if (!/^https?:\/\//.test(token)) {
     finalUrl = secret

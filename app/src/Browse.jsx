@@ -1,115 +1,196 @@
-import React, { useMemo, useState } from "react";
-import { Poster, SectionHeader } from "./ui";
-import { searchPrograms } from "./search";
+import React, { useEffect, useRef, useState } from "react";
+import { Poster, SectionHeader, SkeletonList } from "./ui";
+import { videoList } from "./xnmCrypto";
 
-export const GENRES = [
-  "首页",
-  "电影",
-  "直播",
-  "连续剧",
-  "综艺",
-  "动漫",
-  "儿童",
-  "纪录片",
-  "站内播放",
-];
+export const GENRES = ["首页", "电影", "电视剧", "综艺", "动漫", "儿童", "短剧", "直播"];
 
-const SHELVES = ["连续剧", "站内播放", "电影", "综艺", "动漫", "儿童", "纪录片", "直播"];
+/* 原版分类 tid：20 电视剧 / 21 电影 / 22 综艺 / 23 动漫 / 24 儿童 / 26 短剧 / 28 直播 */
+export const TID = { 电视剧: 20, 电影: 21, 综艺: 22, 动漫: 23, 儿童: 24, 短剧: 26, 直播: 28 };
 
-const shelfTitle = (g) =>
-  g === "站内播放"
-    ? "站内可播"
-    : g === "连续剧"
-      ? "热门连续剧"
-      : g === "直播"
-        ? "直播频道"
-        : "热门" + g;
+const toCard = (it) => ({
+  id: "xnm:" + it.vod_id,
+  vodId: it.vod_id,
+  xnm: true,
+  title: it.vod_name || "",
+  art: it.vod_pic || "",
+  remarks: it.vod_remarks || "",
+  genre: it.vod_class || "",
+  year: it.vod_year || "",
+  area: it.vod_area || "",
+  actor: it.vod_actor || "",
+  lang: it.vod_lang || "",
+});
 
-export default function Browse({ all, genre, onOpen, onGenre, onAdd }) {
-  const [limit, setLimit] = useState(30);
-  const home = genre === "全部" || genre === "首页";
-  const matches = useMemo(() => {
-    if (home) return [];
-    const rows = all.filter((x) =>
-      genre === "站内播放" ? !x.link : genre === "直播" ? x.live : x.genre === genre,
+const cache = new Map();
+const memo = (key, fn) => {
+  if (!cache.has(key)) {
+    const p = fn().then(
+      (v) => v,
+      (e) => {
+        cache.delete(key);
+        throw e;
+      },
     );
-    return searchPrograms(rows, "");
-  }, [all, genre, home]);
+    cache.set(key, p);
+  }
+  return cache.get(key);
+};
+
+export function loadShelf(tid, page = 1, order = "最新") {
+  return memo(`${tid}:${page}:${order}`, () => videoList(tid, page, order));
+}
+
+function Shelf({ title, tid, onMore, onOpen }) {
+  const [rows, setRows] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    setLoading(true);
+    setFailed(false);
+    loadShelf(tid)
+      .then((r) => {
+        if (!alive) return;
+        setRows((r.data || []).slice(0, 6).map(toCard));
+      })
+      .catch(() => alive && setFailed(true))
+      .finally(() => alive && setLoading(false));
+    return () => {
+      alive = false;
+    };
+  }, [tid]);
+  return (
+    <>
+      <SectionHeader title={title} extra="更多" onMore={onMore} />
+      {loading ? (
+        <div className="skel-grid">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <div key={i} className="skel-poster" />
+          ))}
+        </div>
+      ) : failed ? (
+        <div className="legacy-note shelf-fail">内容加载失败，请稍后重试</div>
+      ) : (
+        <div className="xnm-grid">
+          {rows.map((x) => (
+            <Poster key={x.id} item={x} onClick={() => onOpen(x)} />
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
+
+export default function Browse({ genre, onOpen, onGenre }) {
+  const home = genre === "首页";
+  const [rows, setRows] = useState([]);
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [order, setOrder] = useState("最新");
+  const run = useRef(0);
+  const tid = TID[genre];
+
+  useEffect(() => {
+    if (home || !tid) return;
+    const id = ++run.current;
+    setRows([]);
+    setPage(1);
+    setTotal(0);
+    setLoading(true);
+    setFailed(false);
+    loadShelf(tid, 1, order)
+      .then((r) => {
+        if (id !== run.current) return;
+        setRows((r.data || []).map(toCard));
+        setTotal(Number(r.total) || 0);
+      })
+      .catch(() => id === run.current && setFailed(true))
+      .finally(() => id === run.current && setLoading(false));
+  }, [genre, order, tid, home]);
+
+  async function more() {
+    const id = run.current;
+    const next = page + 1;
+    setLoading(true);
+    try {
+      const r = await loadShelf(tid, next, order);
+      if (id !== run.current) return;
+      setRows((old) => [...old, ...(r.data || []).map(toCard)]);
+      setPage(next);
+    } catch {
+      /* 保持当前列表 */
+    } finally {
+      if (id === run.current) setLoading(false);
+    }
+  }
 
   if (home) {
     return (
       <div className="page-pad" style={{ marginTop: 4 }}>
-        <button className="banner" type="button" onClick={() => onGenre("站内播放")}>
-          <div>
-            <h2>用户使用手册</h2>
-            <div className="en">User Manual</div>
-            <div className="btn">立即查看 →</div>
-          </div>
-          <div className="fruit">🍋</div>
-          <div className="sub">可以帮您解决大部分问题</div>
-        </button>
-
-        {SHELVES.map((g) => {
-          const rows = all.filter((x) =>
-            g === "站内播放" ? !x.link : g === "直播" ? x.live : x.genre === g,
-          );
-          if (!rows.length) return null;
-          return (
-            <React.Fragment key={g}>
-              <SectionHeader
-                title={shelfTitle(g)}
-                extra={g === "直播" ? `${rows.length} 个频道` : `${rows.length} 部`}
-                onMore={() => onGenre(g)}
-              />
-              <div className="xnm-grid">
-                {rows.slice(0, 6).map((x) => (
-                  <Poster
-                    key={x.id}
-                    item={x}
-                    onClick={() => onOpen(x)}
-                    sub={x.live ? "直播中" : ""}
-                  />
-                ))}
-              </div>
-            </React.Fragment>
-          );
-        })}
-
-        <SectionHeader title="我的片库" extra="添加影片" onMore={() => onAdd(true)} />
-        <div className="legacy-note">
-          片库、订阅和本地视频仍可通过右上角「添加」导入；原版片库在搜索里直接可搜。
-        </div>
+        <Shelf title="热门电影" tid={TID["电影"]} onOpen={onOpen} onMore={() => onGenre("电影")} />
+        <Shelf title="热门电视剧" tid={TID["电视剧"]} onOpen={onOpen} onMore={() => onGenre("电视剧")} />
+        <Shelf title="热门综艺" tid={TID["综艺"]} onOpen={onOpen} onMore={() => onGenre("综艺")} />
+        <Shelf title="热门动漫" tid={TID["动漫"]} onOpen={onOpen} onMore={() => onGenre("动漫")} />
+        <Shelf title="儿童" tid={TID["儿童"]} onOpen={onOpen} onMore={() => onGenre("儿童")} />
+        <Shelf title="短剧" tid={TID["短剧"]} onOpen={onOpen} onMore={() => onGenre("短剧")} />
+        <Shelf title="直播频道" tid={TID["直播"]} onOpen={onOpen} onMore={() => onGenre("直播")} />
       </div>
     );
   }
 
   return (
     <div className="page-pad">
-      <SectionHeader
-        title={genre === "站内播放" ? "站内可播" : genre}
-        extra={`${matches.length} 部`}
-      />
-      {matches.length ? (
+      {tid === TID["直播"] ? null : (
+        <div className="xnm-orders">
+          {["最新", "最热", "好评"].map((o) => (
+            <button
+              key={o}
+              type="button"
+              className={"xnm-order" + (order === o ? " on" : "")}
+              onClick={() => setOrder(o)}
+            >
+              {o}
+            </button>
+          ))}
+        </div>
+      )}
+      {loading && !rows.length ? (
+        <div className="skel-grid" style={{ marginTop: 12 }}>
+          {Array.from({ length: 12 }).map((_, i) => (
+            <div key={i} className="skel-poster" />
+          ))}
+        </div>
+      ) : failed ? (
+        <div className="legacy-note shelf-fail">
+          内容加载失败
+          <button type="button" className="hot-chip" style={{ color: "#1faa4b", marginLeft: 10 }} onClick={() => setOrder((o) => o)}>
+            重试
+          </button>
+        </div>
+      ) : rows.length ? (
         <>
-          <div className="xnm-grid wide">
-            {matches.slice(0, limit).map((x) => (
-              <Poster key={x.id} item={x} onClick={() => onOpen(x)} />
+          <div className="xnm-grid wide" style={{ marginTop: tid === TID["直播"] ? 0 : 12 }}>
+            {rows.map((x) => (
+              <Poster key={x.id} item={x} onClick={() => onOpen(x)} sub={tid === TID["直播"] ? "直播" : ""} />
             ))}
           </div>
-          {matches.length > limit ? (
+          {rows.length < total ? (
             <button
               type="button"
               className="hot-chip"
               style={{ margin: "16px auto 4px", padding: "9px 28px", color: "#1faa4b", display: "block" }}
-              onClick={() => setLimit((n) => n + 30)}
+              disabled={loading}
+              onClick={more}
             >
-              加载更多
+              {loading ? "加载中…" : "加载更多"}
             </button>
           ) : null}
         </>
       ) : (
-        <div className="legacy-note" style={{ textAlign: "center" }}>
-          此分类暂无内容，试试搜索片名或添加片单。
+        <div className="legacy-note" style={{ textAlign: "center", marginTop: 12 }}>
+          此分类暂无内容
         </div>
       )}
     </div>

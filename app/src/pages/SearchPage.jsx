@@ -200,7 +200,7 @@ export default function SearchPage({ initial = "", onBack, onOpen }) {
           <div className="search-status">
             <span>
               {loading
-                ? "正在搜索原版片库…"
+                ? "正在搜索…"
                 : err
                   ? "搜索异常"
                   : rows.length

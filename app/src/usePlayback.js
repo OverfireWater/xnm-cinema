@@ -21,14 +21,15 @@ export default function usePlayback(item, record, save, onResolveEpisode) {
     Boolean(ep.hls || sources[line]?.hls) ||
     /\.m3u8($|[?#])/i.test(url || "");
   const [failed, setFailed] = useState(false);
+  const [buffering, setBuffering] = useState(false);
   const positions = useRef({
     ...record?.positions,
     ...(record && { [record.index]: record.time }),
   });
   const progress = useRef(save);
   progress.current = save;
-  function select(index, line = 0) {
-    setRoute({ index, line, tried: [] });
+  function select(index, line = 0, keep = []) {
+    setRoute({ index, line, tried: keep });
   }
   useEffect(() => {
     if (video) video.defaultPlaybackRate = video.playbackRate = rate;
@@ -90,13 +91,21 @@ export default function usePlayback(item, record, save, onResolveEpisode) {
     document.addEventListener("visibilitychange", keepAwake);
     window.addEventListener("pagehide", sync);
     video.onplay = keepAwake;
+    video.onwaiting = watch;
+    setBuffering(true);
+    video.onplaying = () => {
+      clearTimeout(timer);
+      setBuffering(false);
+    };
+    video.oncanplay = () => clearTimeout(timer);
     video.onpause = () => {
       clearTimeout(timer);
       sync();
       release();
+      setBuffering(false);
     };
-    video.onwaiting = watch;
-    video.onplaying = video.oncanplay = () => clearTimeout(timer);
+    video.onseeking = () => !video.paused && setBuffering(true);
+    video.onseeked = () => setBuffering(false);
     video.ontimeupdate = () => {
       if (Date.now() - last > 3000) {
         sync();
@@ -156,6 +165,7 @@ export default function usePlayback(item, record, save, onResolveEpisode) {
     } else video.src = url;
     return () => {
       gone = true;
+      setBuffering(false);
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", keepAwake);
       window.removeEventListener("pagehide", sync);
@@ -166,6 +176,8 @@ export default function usePlayback(item, record, save, onResolveEpisode) {
         video.onwaiting =
         video.onplaying =
         video.oncanplay =
+        video.onseeking =
+        video.onseeked =
         video.ontimeupdate =
         video.onerror =
         video.onended =
@@ -187,6 +199,7 @@ export default function usePlayback(item, record, save, onResolveEpisode) {
     select,
     failed,
     fallback: tried.length > 0,
+    buffering,
     rate,
     setRate,
   };

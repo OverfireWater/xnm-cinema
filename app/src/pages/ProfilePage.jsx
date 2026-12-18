@@ -2,9 +2,6 @@ import React from "react";
 import {
   StarOutlined,
   DownloadOutlined,
-  ShareAltOutlined,
-  BellOutlined,
-  MessageOutlined,
   SettingOutlined,
   RightOutlined,
   UserOutlined,
@@ -16,9 +13,6 @@ export default function ProfilePage({
   starCount,
   downloadCount,
   onNav,
-  onShare,
-  onMessages,
-  onRequest,
   onSettings,
 }) {
   return (
@@ -59,18 +53,6 @@ export default function ProfilePage({
                   <span style={{ fontSize: 10, color: "#b3b8bd", marginTop: -4 }}>{downloadCount}</span>
                 ) : null}
               </button>
-              <button type="button" className="func" onClick={onShare}>
-                <ShareAltOutlined />
-                分享APP
-              </button>
-              <button type="button" className="func" onClick={onMessages}>
-                <BellOutlined />
-                系统消息
-              </button>
-              <button type="button" className="func" onClick={onRequest}>
-                <MessageOutlined />
-                留言求片
-              </button>
               <button type="button" className="func" onClick={onSettings}>
                 <SettingOutlined />
                 设置
@@ -80,7 +62,7 @@ export default function ProfilePage({
         </div>
 
         <div style={{ textAlign: "center", color: "#b3b8bd", fontSize: 11, padding: "26px 0 10px" }}>
-          小柠檬 · 原版线路复刻
+          小柠檬
         </div>
       </div>
     </div>

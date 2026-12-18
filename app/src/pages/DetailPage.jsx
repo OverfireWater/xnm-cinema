@@ -8,14 +8,14 @@ import {
   PlayCircleFilled,
   RightOutlined,
   LeftOutlined,
-  SendOutlined,
   SyncOutlined,
+  DownOutlined,
+  UpOutlined,
 } from "@ant-design/icons";
-import { Modal, App } from "antd";
+import { App } from "antd";
 import { pic } from "../ui";
 import { clock } from "../library";
-
-const talkKey = (id) => `xnm.v1.talk.${id}`;
+import Comments from "../Comments";
 
 export default function DetailPage({
   card,
@@ -25,34 +25,28 @@ export default function DetailPage({
   onBack,
   onRetry,
   onPlay,
+  onStop,
   line,
   onLine,
   liked,
   onFav,
   record,
+  playing,
+  player,
+  resolving,
 }) {
   const { message } = App.useApp();
   const [tab, setTab] = useState("video");
   const [danmu, setDanmu] = useState(() => localStorage.getItem("xnm.v1.danmu") !== "off");
   const [linesOpen, setLinesOpen] = useState(false);
+  const [epsOpen, setEpsOpen] = useState(false);
   const [introOpen, setIntroOpen] = useState(false);
-  const [talk, setTalk] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem(talkKey(card?.id)) || "[]");
-    } catch {
-      return [];
-    }
-  });
-  const [draft, setDraft] = useState("");
+  const [full, setFull] = useState(false);
 
   useEffect(() => {
     setTab("video");
     setIntroOpen(false);
-    try {
-      setTalk(JSON.parse(localStorage.getItem(talkKey(card?.id)) || "[]"));
-    } catch {
-      setTalk([]);
-    }
+    setEpsOpen(false);
   }, [card?.id]);
 
   useEffect(() => {
@@ -60,10 +54,7 @@ export default function DetailPage({
   }, [danmu]);
 
   const episodes = view?.lines?.[line]?.episodes || [];
-  const current = Math.max(
-    0,
-    Math.min(record?.index ?? 0, Math.max(0, episodes.length - 1)),
-  );
+  const current = Math.max(0, Math.min(record?.index ?? 0, Math.max(0, episodes.length - 1)));
   const watched = useMemo(() => {
     if (!record) return null;
     const time = record.positions?.[record.index] ?? record.time ?? 0;
@@ -82,15 +73,6 @@ export default function DetailPage({
     } catch {}
   }
 
-  function submitTalk() {
-    const t = draft.trim();
-    if (!t) return;
-    const next = [{ id: Date.now(), text: t, at: Date.now() }, ...talk].slice(0, 50);
-    setTalk(next);
-    localStorage.setItem(talkKey(card?.id), JSON.stringify(next));
-    setDraft("");
-  }
-
   if (loading && !view) {
     return (
       <div className="page-pad">
@@ -104,7 +86,7 @@ export default function DetailPage({
           <div className="skel-line" style={{ marginTop: 10 }} />
         </div>
         <div style={{ textAlign: "center", color: "#9aa0a6", fontSize: 13, marginTop: 22 }}>
-          正在拉取原版详情…
+          正在加载详情…
         </div>
       </div>
     );
@@ -131,25 +113,45 @@ export default function DetailPage({
   const type = v.type || v.genre || card?.genre || "";
   const status =
     v.status ||
-    (v.remarks ? (Number(v.remarks) > 1 ? `更新至${v.remarks}集` : "已完结") : "已完结");
+    (v.remarks
+      ? /更新|全|完结/.test(String(v.remarks))
+        ? v.remarks
+        : Number(v.remarks) > 1
+          ? `更新至${v.remarks}集`
+          : "已完结"
+      : "已完结");
+  const currentIndex = player?.index ?? (watched ? watched.index : current);
 
   return (
-    <div className="page-pad">
+    <div className="page-pad detail-page">
+      {/* 顶部视频区：内嵌播放 */}
       <div className="detail-media">
-        <button className="detail-back" onClick={onBack} type="button" aria-label="返回">
-          <LeftOutlined />
-        </button>
-        {art ? <img alt="" src={art} /> : null}
-        <button
-          className="detail-play"
-          type="button"
-          aria-label="播放"
-          onClick={() => onPlay(watched ? watched.index : current)}
-        >
-          <span>
-            <PlayCircleFilled />
-          </span>
-        </button>
+        {resolving ? (
+          <div className="detail-resolving">
+            <span className="spinner" />
+            <div>正在解析 {resolving}…</div>
+          </div>
+        ) : null}
+        {playing && player ? (
+          player
+        ) : (
+          <>
+            {art ? <img alt="" src={art} /> : null}
+            <button className="detail-back" onClick={onBack} type="button" aria-label="返回">
+              <LeftOutlined />
+            </button>
+            <button
+              className="detail-play"
+              type="button"
+              aria-label="播放"
+              onClick={() => onPlay(watched ? watched.index : current)}
+            >
+              <span>
+                <PlayCircleFilled />
+              </span>
+            </button>
+          </>
+        )}
       </div>
 
       <div className="detail-tabs">
@@ -167,13 +169,16 @@ export default function DetailPage({
             onClick={() => setTab("talk")}
           >
             讨论
-            {v.comments ? <span className="cnt">{v.comments}</span> : null}
+            {Number(v.comments) ? <span className="cnt">{v.comments}</span> : null}
           </button>
         </div>
         <button
           type="button"
           className={"danmu-pill" + (danmu ? "" : " off")}
-          onClick={() => setDanmu((d) => !d)}
+          onClick={() => {
+            setDanmu((d) => !d);
+            message.info(danmu ? "弹幕已关闭" : "弹幕已开启");
+          }}
         >
           点我发弹幕<b>弹</b>
         </button>
@@ -195,8 +200,7 @@ export default function DetailPage({
           </div>
           {watched ? (
             <div className="detail-hint">
-              上次看到 {episodes[watched.index]?.name || `第${watched.index + 1}集`} ·{" "}
-              {clock(watched.time)}
+              上次看到 {episodes[watched.index]?.name || `第${watched.index + 1}集`} · {clock(watched.time)}
             </div>
           ) : (
             <div className="detail-hint">
@@ -204,7 +208,7 @@ export default function DetailPage({
                 ? "想看更多点击换源试试吧"
                 : v.content
                   ? v.content.slice(0, 40)
-                  : "原版线路已就绪，点击播放"}
+                  : "点击播放"}
             </div>
           )}
 
@@ -236,20 +240,25 @@ export default function DetailPage({
             </button>
           </div>
 
+          {/* 选集：只露出 3 个，点标题弹出完整面板（与原版一致） */}
           <div className="section-line">
-            <h3>选集</h3>
-            <span className="muted">
-              {status}
-              {episodes.length ? ` · 共${episodes.length}集` : ""}
-              <RightOutlined style={{ fontSize: 10 }} />
-            </span>
+            <button type="button" className="eps-title" onClick={() => episodes.length && setEpsOpen(true)}>
+              <h3>选集</h3>
+            </button>
+            <button type="button" className="eps-more" onClick={() => episodes.length && setEpsOpen(true)}>
+              <span className="muted">
+                {status}
+                {episodes.length ? ` · 共${episodes.length}集` : ""}
+                <RightOutlined style={{ fontSize: 10 }} />
+              </span>
+            </button>
           </div>
-          <div className="ep-grid">
-            {episodes.map((e, i) => (
+          <div className="ep-row">
+            {episodes.slice(0, 3).map((e, i) => (
               <button
                 key={i}
                 type="button"
-                className={"ep" + (i === current && watched ? " on" : "")}
+                className={"ep" + (i === currentIndex ? " on" : "")}
                 onClick={() => onPlay(i)}
                 title={e.name}
               >
@@ -257,9 +266,7 @@ export default function DetailPage({
               </button>
             ))}
             {!episodes.length ? (
-              <div style={{ gridColumn: "1 / -1", color: "#9aa0a6", fontSize: 13 }}>
-                该线路暂无剧集，试试换源
-              </div>
+              <div style={{ color: "#9aa0a6", fontSize: 13 }}>该线路暂无剧集，试试换源</div>
             ) : null}
           </div>
 
@@ -327,102 +334,97 @@ export default function DetailPage({
                   style={{ marginTop: 6, color: "#1faa4b" }}
                   onClick={() => setIntroOpen(true)}
                 >
-                  展开全部
+                  展开全部 <DownOutlined style={{ fontSize: 10 }} />
                 </button>
-              ) : null}
+              ) : (
+                <button
+                  type="button"
+                  className="detail-intro-link"
+                  style={{ marginTop: 6, color: "#1faa4b" }}
+                  onClick={() => setIntroOpen(false)}
+                >
+                  收起 <UpOutlined style={{ fontSize: 10 }} />
+                </button>
+              )}
             </>
           ) : null}
         </div>
       ) : (
         <div className="detail-block">
-          <div className="section-line" style={{ marginTop: 0 }}>
-            <h3>讨论</h3>
-            <span className="muted">{v.comments ? `${v.comments} 条原版评论` : "本地讨论"}</span>
-          </div>
-          <div style={{ display: "flex", gap: 8 }}>
-            <input
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              placeholder="说说你的看法…"
-              maxLength={200}
-              style={{
-                flex: 1,
-                height: 38,
-                borderRadius: 19,
-                border: 0,
-                background: "#f2f3f4",
-                padding: "0 14px",
-                outline: 0,
-                fontSize: 14,
-              }}
-              onKeyDown={(e) => e.key === "Enter" && submitTalk()}
-            />
-            <button
-              type="button"
-              className="hot-chip"
-              style={{ color: "#1faa4b", display: "inline-flex", alignItems: "center", gap: 4 }}
-              onClick={submitTalk}
-            >
-              <SendOutlined /> 发送
-            </button>
-          </div>
-          <div style={{ marginTop: 14, display: "flex", flexDirection: "column", gap: 10 }}>
-            {talk.map((t) => (
-              <div key={t.id} style={{ background: "#f7f8f8", borderRadius: 8, padding: "10px 12px" }}>
-                <div style={{ fontSize: 14, color: "#2c3033" }}>{t.text}</div>
-                <div style={{ fontSize: 11, color: "#a6abb0", marginTop: 4 }}>
-                  本地用户 · {new Date(t.at).toLocaleString()}
-                </div>
-              </div>
-            ))}
-            {!talk.length ? (
-              <div style={{ color: "#9aa0a6", fontSize: 13, padding: "10px 0" }}>
-                还没有讨论，来发第一条。
-              </div>
-            ) : null}
-          </div>
+          <Comments vid={card?.vodId} count={v.comments} />
         </div>
       )}
 
-      <Modal
-        open={linesOpen}
-        onCancel={() => setLinesOpen(false)}
-        footer={null}
-        title="选择播放源"
-      >
-        <div className="xnm-list">
-          {Object.entries(v.lines || {}).map(([name, l]) => (
-            <button
-              key={name}
-              type="button"
-              className="listcard"
-              style={{ alignItems: "center", padding: "12px 14px" }}
-              onClick={() => {
-                onLine(name);
-                setLinesOpen(false);
-              }}
-            >
-              <div style={{ flex: 1 }}>
-                <div className="listcard-title" style={{ fontSize: 15 }}>
-                  {name}
-                </div>
-                <div className="listcard-meta">
-                  {l.episodes?.length || 0} 集
-                  {l.secret ? " · 加密源" : " · 直连"}
-                  {l.episodes?.[0]?.url && /^https?:/.test(l.episodes[0].url)
-                    ? " · 可直连"
-                    : ""}
-                </div>
-              </div>
-              {name === line ? (
-                <span className="chip" style={{ background: "#eaf9e6", color: "#1faa4b" }}>
-                  当前
-                </span>
-              ) : null}
+      {/* 换源面板 */}
+      <div className={"xnm-sheet" + (linesOpen ? " open" : "")} onClick={() => setLinesOpen(false)}>
+        <div className="xnm-sheet-panel" onClick={(e) => e.stopPropagation()}>
+          <div className="xnm-sheet-head">
+            <span>选择播放源</span>
+            <button type="button" className="xnm-iconbtn" onClick={() => setLinesOpen(false)} aria-label="关闭">
+              ×
             </button>
-          ))}
+          </div>
+          <div className="xnm-list">
+            {Object.entries(v.lines || {}).map(([name, l]) => (
+              <button
+                key={name}
+                type="button"
+                className={"listcard" + (name === line ? " on" : "")}
+                style={{ alignItems: "center", padding: "12px 14px" }}
+                onClick={() => {
+                  setLinesOpen(false);
+                  onLine(name);
+                }}
+              >
+                <div style={{ flex: 1 }}>
+                  <div className="listcard-title" style={{ fontSize: 15 }}>
+                    {name}
+                  </div>
+                  <div className="listcard-meta">
+                    {l.episodes?.length || 0} 集
+                    {l.secret ? " · 加密源" : " · 直连"}
+                  </div>
+                </div>
+                {name === line ? (
+                  <span className="chip" style={{ background: "#eaf9e6", color: "#1faa4b" }}>
+                    当前
+                  </span>
+                ) : null}
+              </button>
+            ))}
+          </div>
         </div>
-      </Modal>
+      </div>
+
+      {/* 选集面板：点击弹出 */}
+      <div className={"xnm-sheet" + (epsOpen ? " open" : "")} onClick={() => setEpsOpen(false)}>
+        <div className="xnm-sheet-panel eps" onClick={(e) => e.stopPropagation()}>
+          <div className="xnm-sheet-head">
+            <span>
+              选集 <small>{status}</small>
+            </span>
+            <button type="button" className="xnm-iconbtn" onClick={() => setEpsOpen(false)} aria-label="关闭">
+              ×
+            </button>
+          </div>
+          <div className="ep-grid full">
+            {episodes.map((e, i) => (
+              <button
+                key={i}
+                type="button"
+                className={"ep" + (i === currentIndex ? " on" : "")}
+                onClick={() => {
+                  setEpsOpen(false);
+                  onPlay(i);
+                }}
+                title={e.name}
+              >
+                {e.name}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
