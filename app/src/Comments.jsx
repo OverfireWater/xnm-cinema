@@ -153,11 +153,24 @@ export default function Comments({ vid, count, readonly = false }) {
                 回复
               </button>
             ) : null}
-            <button type="button" className={"cm-act" + (liked ? " on" : "")} onClick={() => toggleLike(c.comment_id)}>
+            <button
+              type="button"
+              className={"cm-act" + (liked ? " on" : "")}
+              aria-label={liked ? "取消点赞" : "点赞"}
+              aria-pressed={liked}
+              title={liked ? "取消点赞" : "点赞"}
+              onClick={() => toggleLike(c.comment_id)}
+            >
               {liked ? <LikeFilled /> : <LikeOutlined />}
               {(Number(c.comment_up) || 0) + (liked ? 1 : 0) || ""}
             </button>
-            <button type="button" className="cm-act" onClick={() => report(c)}>
+            <button
+              type="button"
+              className="cm-act"
+              aria-label="举报"
+              title="举报"
+              onClick={() => report(c)}
+            >
               <FlagOutlined />
             </button>
           </div>
@@ -191,7 +204,7 @@ export default function Comments({ vid, count, readonly = false }) {
             <span className="cm-count">{total || count || 0} 条</span>
           </div>
           {!rows.length && !local.length ? (
-            <div className="cm-empty">还没有评论，来说两句吧</div>
+            <div className="cm-empty">{readonly ? "暂无评论" : "还没有评论，来说两句吧"}</div>
           ) : (
             <div className="cm-list">
               {rows.map((c) => (
@@ -223,9 +236,12 @@ export default function Comments({ vid, count, readonly = false }) {
             <input
               value={draft}
               maxLength={300}
+              aria-label={replyTo ? `回复 @${replyTo.comment_name || replyTo.user_name}` : "发表评论"}
               placeholder={replyTo ? `回复 @${replyTo.comment_name || replyTo.user_name}…` : "说点什么吧…"}
               onChange={(e) => setDraft(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && submit()}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.nativeEvent.isComposing && e.keyCode !== 229) submit();
+              }}
             />
             <button type="button" className="cm-send" disabled={!draft.trim()} onClick={submit}>
               <SendOutlined /> 发送

@@ -40,10 +40,11 @@ export function loadShelf(tid, page = 1, order = "最新") {
   return memo(`${tid}:${page}:${order}`, () => videoList(tid, page, order));
 }
 
-function Shelf({ title, tid, onMore, onOpen }) {
+function Shelf({ title, tid, onMore, onOpen, limit }) {
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
+  const [tick, setTick] = useState(0);
   useEffect(() => {
     let alive = true;
     setLoading(true);
@@ -51,28 +52,38 @@ function Shelf({ title, tid, onMore, onOpen }) {
     loadShelf(tid)
       .then((r) => {
         if (!alive) return;
-        setRows((r.data || []).slice(0, 6).map(toCard));
+        setRows((r.data || []).map(toCard));
       })
       .catch(() => alive && setFailed(true))
       .finally(() => alive && setLoading(false));
     return () => {
       alive = false;
     };
-  }, [tid]);
+  }, [tid, tick]);
   return (
     <>
       <SectionHeader title={title} extra="更多" onMore={onMore} />
       {loading ? (
         <div className="skel-grid">
-          {Array.from({ length: 6 }).map((_, i) => (
+          {Array.from({ length: limit }).map((_, i) => (
             <div key={i} className="skel-poster" />
           ))}
         </div>
       ) : failed ? (
-        <div className="legacy-note shelf-fail">内容加载失败，请稍后重试</div>
+        <div className="legacy-note shelf-fail">
+          内容加载失败，请稍后重试
+          <button
+            type="button"
+            className="hot-chip"
+            style={{ color: "#177a37", marginLeft: 10 }}
+            onClick={() => setTick((t) => t + 1)}
+          >
+            重试
+          </button>
+        </div>
       ) : (
         <div className="xnm-grid">
-          {rows.map((x) => (
+          {rows.slice(0, limit).map((x) => (
             <Poster key={x.id} item={x} onClick={() => onOpen(x)} />
           ))}
         </div>
@@ -91,6 +102,23 @@ export default function Browse({ genre, onOpen, onGenre }) {
   const [order, setOrder] = useState("最新");
   const run = useRef(0);
   const tid = TID[genre];
+  const shelves = useRef(null);
+  const [limit, setLimit] = useState(6);
+
+  // Linux 窗口常为 4–5 列，桌面下每个货架只显示完整的一行。手机保留六张。
+  useEffect(() => {
+    if (!home || !window.ResizeObserver) return;
+    const observer = new ResizeObserver(([entry]) => {
+      const style = getComputedStyle(entry.target);
+      const minWidth = parseFloat(style.getPropertyValue("--poster-min"));
+      const gap = parseFloat(style.getPropertyValue("--poster-gap"));
+      const columns = Math.floor((entry.contentRect.width + gap) / (minWidth + gap));
+      const compact = import.meta.env.VITE_QINGJU_DEB_VERSION && columns > 0;
+      setLimit(compact || columns > 6 ? columns : 6);
+    });
+    observer.observe(shelves.current);
+    return () => observer.disconnect();
+  }, [home]);
 
   useEffect(() => {
     if (home || !tid) return;
@@ -128,13 +156,14 @@ export default function Browse({ genre, onOpen, onGenre }) {
 
   if (home) {
     return (
-      <div className="page-pad" style={{ marginTop: 4 }}>
-        <Shelf title="热门电影" tid={TID["电影"]} onOpen={onOpen} onMore={() => onGenre("电影")} />
-        <Shelf title="热门电视剧" tid={TID["电视剧"]} onOpen={onOpen} onMore={() => onGenre("电视剧")} />
-        <Shelf title="热门综艺" tid={TID["综艺"]} onOpen={onOpen} onMore={() => onGenre("综艺")} />
-        <Shelf title="热门动漫" tid={TID["动漫"]} onOpen={onOpen} onMore={() => onGenre("动漫")} />
-        <Shelf title="儿童" tid={TID["儿童"]} onOpen={onOpen} onMore={() => onGenre("儿童")} />
-        <Shelf title="短剧" tid={TID["短剧"]} onOpen={onOpen} onMore={() => onGenre("短剧")} />
+      <div ref={shelves} className="page-pad" style={{ marginTop: 4 }}>
+        <h1 className="sr-only">青橘放映室首页</h1>
+        <Shelf limit={limit} title="热门电影" tid={TID["电影"]} onOpen={onOpen} onMore={() => onGenre("电影")} />
+        <Shelf limit={limit} title="热门电视剧" tid={TID["电视剧"]} onOpen={onOpen} onMore={() => onGenre("电视剧")} />
+        <Shelf limit={limit} title="热门综艺" tid={TID["综艺"]} onOpen={onOpen} onMore={() => onGenre("综艺")} />
+        <Shelf limit={limit} title="热门动漫" tid={TID["动漫"]} onOpen={onOpen} onMore={() => onGenre("动漫")} />
+        <Shelf limit={limit} title="儿童" tid={TID["儿童"]} onOpen={onOpen} onMore={() => onGenre("儿童")} />
+        <Shelf limit={limit} title="短剧" tid={TID["短剧"]} onOpen={onOpen} onMore={() => onGenre("短剧")} />
       </div>
     );
   }

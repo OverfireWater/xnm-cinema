@@ -57,8 +57,10 @@ func main() {
 		panic("Microsoft Edge WebView2 Runtime required")
 	}
 	defer win.Destroy()
-	win.SetTitle("柠檬放映室")
+	win.SetTitle("青橘放映室")
 	win.SetSize(1280, 820, webview.HintNone)
-	win.Navigate("http://" + host + "/")
+	origin := "http://" + host
+	configureCaption(win, origin)
+	win.Navigate(origin + "/")
 	win.Run()
 }

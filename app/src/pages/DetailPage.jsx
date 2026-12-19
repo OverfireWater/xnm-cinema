@@ -1,13 +1,12 @@
 import React, { useEffect, useMemo, useState } from "react";
 import {
   RetweetOutlined,
-  DownloadOutlined,
   StarOutlined,
   StarFilled,
   ShareAltOutlined,
   PlayCircleFilled,
+  PlayCircleOutlined,
   RightOutlined,
-  LeftOutlined,
   SyncOutlined,
   DownOutlined,
   UpOutlined,
@@ -38,7 +37,6 @@ export default function DetailPage({
   view,
   loading,
   error,
-  onBack,
   onRetry,
   onPlay,
   onStop,
@@ -57,11 +55,22 @@ export default function DetailPage({
   const [linesOpen, setLinesOpen] = useState(false);
   const [epsOpen, setEpsOpen] = useState(false);
   const [introOpen, setIntroOpen] = useState(false);
-  const [full, setFull] = useState(false);
+  const lineGrid = React.useRef(null);
+  const [columns, setColumns] = useState(1);
+  const [expanded, setExpanded] = useState(false);
   const [pcTab, setPcTab] = useState("eps");
   const [epPage, setEpPage] = useState(1);
   const pc = usePc();
-
+  React.useLayoutEffect(() => {
+    const grid = lineGrid.current;
+    if (!grid) return;
+    const measure = () => setColumns(getComputedStyle(grid).gridTemplateColumns.split(" ").length);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(grid);
+    return () => observer.disconnect();
+  }, [pc, view]);
+  useEffect(() => setExpanded(false), [card?.id, pc]);
   useEffect(() => {
     setTab("video");
     setIntroOpen(false);
@@ -100,9 +109,6 @@ export default function DetailPage({
   if (loading && !view) {
     return (
       <div className="page-pad">
-        <button className="xnm-iconbtn" onClick={onBack} style={{ margin: 10 }}>
-          <LeftOutlined />
-        </button>
         <div style={{ padding: "0 16px" }}>
           <div className="skel-line" style={{ height: 200, borderRadius: 10 }} />
           <div className="skel-line w60" style={{ marginTop: 18, height: 22 }} />
@@ -119,9 +125,6 @@ export default function DetailPage({
   if (error && !view) {
     return (
       <div className="page-pad">
-        <button className="xnm-iconbtn" onClick={onBack} style={{ margin: 10 }}>
-          <LeftOutlined />
-        </button>
         <div className="legacy-note" style={{ margin: 16, textAlign: "center" }}>
           <div style={{ marginBottom: 12 }}>{error}</div>
           <button className="hot-chip" type="button" onClick={onRetry} style={{ color: "#1faa4b" }}>
@@ -145,6 +148,19 @@ export default function DetailPage({
           : "已完结"
       : "已完结");
   const currentIndex = player?.index ?? (watched ? watched.index : current);
+  const sources = Object.entries(v.lines || {});
+  const noPlayable = !sources.length || !episodes.length;
+  const overflow = sources.length > columns;
+  const shown = expanded ? sources : sources.slice(0, columns);
+  // 收起后让当前线路留在首行，展开时恢复原始顺序。
+  if (!expanded && overflow && line && v.lines[line] && !shown.some(([name]) => name === line)) {
+    shown[columns - 1] = [line, v.lines[line]];
+  }
+  function openLines() {
+    if (!pc) return setLinesOpen(true);
+    if (overflow) setExpanded(true);
+    lineGrid.current?.querySelector("button")?.focus();
+  }
 
   const mediaNode = (
     <div className="detail-media">
@@ -159,13 +175,11 @@ export default function DetailPage({
       ) : (
         <>
           {art ? <img alt="" src={art} /> : null}
-          <button className="detail-back" onClick={onBack} type="button" aria-label="返回">
-            <LeftOutlined />
-          </button>
           <button
             className="detail-play"
             type="button"
             aria-label="播放"
+            disabled={noPlayable}
             onClick={() => onPlay(watched ? watched.index : current)}
           >
             <span>
@@ -182,15 +196,15 @@ export default function DetailPage({
       <button
         type="button"
         className="detail-action"
-        onClick={() => setLinesOpen(true)}
+        onClick={openLines}
         disabled={!Object.keys(v.lines || {}).length}
       >
         <RetweetOutlined />
         换源
       </button>
       <button type="button" className="detail-action" onClick={() => onPlay(current)}>
-        <DownloadOutlined />
-        下载
+        <PlayCircleOutlined />
+        试播
       </button>
       <button type="button" className={"detail-action" + (liked ? " on" : "")} onClick={onFav}>
         {liked ? <StarFilled /> : <StarOutlined />}
@@ -205,7 +219,7 @@ export default function DetailPage({
 
   const infoNode = (
     <>
-      <div className="info-title">作品信息</div>
+      <h2 className="info-title">作品信息</h2>
       <div className="info-grid">
         <div>
           <b>年代：</b>
@@ -225,7 +239,7 @@ export default function DetailPage({
         </div>
       </div>
 
-      <div className="info-title">演职人员</div>
+      <h2 className="info-title">演职人员</h2>
       <div className="info-grid" style={{ gridTemplateColumns: "1fr" }}>
         {v.director ? (
           <div>
@@ -244,7 +258,7 @@ export default function DetailPage({
 
       {v.content ? (
         <>
-          <div className="info-title">剧情简介</div>
+          <h2 className="info-title">剧情简介</h2>
           <div
             className="detail-desc"
             style={
@@ -290,7 +304,7 @@ export default function DetailPage({
         <>
           <div className="pc-detail-top">
             <div className="pc-media">{mediaNode}</div>
-            <div className="pc-info">
+            <div className="pc-info" role="region" aria-label="影片信息">
               <h1 className="detail-title pc-title" title={v.title || card?.title}>
                 {v.title || card?.title}
               </h1>
@@ -309,24 +323,41 @@ export default function DetailPage({
                 </div>
               ) : (
                 <div className="detail-hint">
-                  {Object.keys(v.lines || {}).length > 1
-                    ? "想看更多点击换源试试吧"
-                    : v.content
-                      ? v.content.slice(0, 40)
-                      : "点击播放"}
+                  {noPlayable
+                    ? "暂无可播线路，请稍后重试"
+                    : Object.keys(v.lines || {}).length > 1
+                      ? "想看更多点击换源试试吧"
+                      : v.content
+                        ? v.content.slice(0, 40)
+                        : "点击播放"}
                 </div>
               )}
 
               {actionsNode}
 
-              <div className="info-title">播放线路</div>
-              <div className="pc-lines">
-                {Object.entries(v.lines || {}).map(([name, l]) => (
+              <h2 className="info-title line-title">
+                播放线路
+                {overflow && (
+                  <button
+                    className="line-toggle"
+                    type="button"
+                    aria-expanded={expanded}
+                    aria-controls="detail-lines"
+                    onClick={() => setExpanded((value) => !value)}
+                  >
+                    {expanded ? "收起" : `全部 ${sources.length} 条`}
+                    {expanded ? <UpOutlined /> : <DownOutlined />}
+                  </button>
+                )}
+              </h2>
+              <div className="pc-lines" id="detail-lines" ref={lineGrid}>
+                {shown.map(([name, l]) => (
                   <button
                     key={name}
                     type="button"
                     className={"pc-line" + (name === line ? " on" : "")}
-                    onClick={() => onLine(name)}
+                    aria-pressed={name === line}
+                    onClick={() => { setExpanded(false); onLine(name); }}
                   >
                     <span>{name}</span>
                     <small>
@@ -482,11 +513,13 @@ export default function DetailPage({
                 </div>
               ) : (
                 <div className="detail-hint">
-                  {Object.keys(v.lines || {}).length > 1
-                    ? "想看更多点击换源试试吧"
-                    : v.content
-                      ? v.content.slice(0, 40)
-                      : "点击播放"}
+                  {noPlayable
+                    ? "暂无可播线路，请稍后重试"
+                    : Object.keys(v.lines || {}).length > 1
+                      ? "想看更多点击换源试试吧"
+                      : v.content
+                        ? v.content.slice(0, 40)
+                        : "点击播放"}
                 </div>
               )}
 

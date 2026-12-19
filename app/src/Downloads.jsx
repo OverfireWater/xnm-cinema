@@ -21,7 +21,13 @@ export default function Downloads({ play }) {
   const { message } = App.useApp();
   return (
     <Flex vertical gap={12}>
-      {!rows.length && <Empty description="在点播播放器中选择离线缓存" />}
+      {!rows.length && (
+        <Empty description="在点播播放器中选择离线缓存">
+          <Button type="primary" onClick={() => window.history.back()}>
+            返回上一页
+          </Button>
+        </Empty>
+      )}
       {rows.map((row) => (
         <Card key={row.id} size="small" title={row.title} extra={row.state}>
           <Progress

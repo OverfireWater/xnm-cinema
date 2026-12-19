@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 200" fill="none">
+  <defs>
+    <linearGradient id="leaf" x1="0" x2="1" y1="0" y2="1">
+      <stop stop-color="#bce68e"/><stop offset="1" stop-color="#65ba7e"/>
+    </linearGradient>
+    <linearGradient id="lime" x1="0" x2="1" y1="0" y2="1">
+      <stop stop-color="#e6ef7a"/><stop offset="1" stop-color="#a5da69"/>
+    </linearGradient>
+    <path id="segment" d="M-1 -10 Q0 -5 3 -7 L39 -46 Q44 -52 35 -57 Q22 -66 7 -66 Q0 -67 0 -61Z"/>
+    <g id="slice">
+      <circle r="80" fill="url(#lime)"/>
+      <circle r="73" fill="#ffffec"/>
+      <g fill="url(#lime)">
+        <use href="#segment"/><use href="#segment" transform="rotate(45)"/>
+        <use href="#segment" transform="rotate(90)"/><use href="#segment" transform="rotate(135)"/>
+        <use href="#segment" transform="rotate(180)"/><use href="#segment" transform="rotate(225)"/>
+        <use href="#segment" transform="rotate(270)"/><use href="#segment" transform="rotate(315)"/>
+      </g>
+    </g>
+  </defs>
+  <g opacity=".62">
+    <path d="M115 165Q156 89 258 113Q237 69 154 69Q143 116 195 115Q155 108 115 165ZM274 111Q290 25 382 35Q346 114 274 111Z" fill="url(#leaf)"/>
+    <path d="M280 107Q312 66 367 42M165 77Q190 99 229 105" stroke="#f4ffe8" stroke-width="2"/>
+    <use href="#slice" transform="translate(253 168) rotate(-15) scale(1.23)"/>
+    <use href="#slice" transform="translate(357 184) rotate(9) scale(.74)"/>
+    <path d="M79 99Q55 102 49 76Q72 72 79 99ZM239 43Q240 13 278 12Q267 39 239 43Z" fill="url(#leaf)"/>
+    <circle cx="116" cy="49" r="6" fill="#c9dc72"/><circle cx="402" cy="100" r="5" fill="#8dc891"/>
+    <circle cx="86" cy="154" r="4" fill="#8dc891"/><circle cx="179" cy="29" r="3" fill="#79b483"/>
+  </g>
+</svg>

@@ -1,3 +1,5 @@
+import { aesCbcDecrypt, aesCbcEncrypt } from "./aesFallback";
+
 /**
  * 小柠檬原版接口的前端实现：请求加密、响应解密、加密线路解析。
  *
@@ -46,6 +48,8 @@ const PARSE_ENDPOINTS = {
 
 const enc = new TextEncoder();
 const dec = new TextDecoder("utf-8");
+/* 局域网 HTTP 不是安全上下文，crypto.subtle 不可用时走纯 JS AES 等价实现 */
+const HAS_SUBTLE = typeof crypto !== "undefined" && !!crypto.subtle;
 
 function hexToBytes(hex) {
   const out = new Uint8Array(hex.length / 2);
@@ -69,6 +73,7 @@ function cryptoKey() {
 }
 
 async function aesDecrypt(cipher, iv) {
+  if (!HAS_SUBTLE) return aesCbcDecrypt(KEY_BYTES, cipher, iv);
   const key = await cryptoKey();
   const out = await crypto.subtle.decrypt(
     { name: "AES-CBC", iv },
@@ -79,6 +84,7 @@ async function aesDecrypt(cipher, iv) {
 }
 
 async function aesEncrypt(plain, iv) {
+  if (!HAS_SUBTLE) return aesCbcEncrypt(KEY_BYTES, plain, iv);
   const key = await cryptoKey();
   const out = await crypto.subtle.encrypt({ name: "AES-CBC", iv }, key, plain);
   return new Uint8Array(out);
@@ -127,7 +133,8 @@ const ZERO_IV = new Uint8Array(16);
 /** 请求体：base64url(IV(16) + AES-128-CBC/PKCS7(JSON)) */
 async function seal(payload) {
   const iv = new Uint8Array(16);
-  crypto.getRandomValues(iv);
+  if (typeof crypto !== "undefined" && crypto.getRandomValues) crypto.getRandomValues(iv);
+  else for (let i = 0; i < 16; i++) iv[i] = Math.floor(Math.random() * 256);
   const plain = enc.encode(
     JSON.stringify({ ...payload, csrf: Date.now() }),
   );

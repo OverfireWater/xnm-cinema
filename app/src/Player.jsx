@@ -58,8 +58,11 @@ export default function Player({
   const [zoom, setZoom] = useState(false);
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(0);
+  const [volume, setVolume] = useState(1);
+  const [muted, setMuted] = useState(false);
   const hide = useRef(null);
   const box = useRef(null);
+  const barRef = useRef(null);
 
   useEffect(() => onIndex?.(index), [index, onIndex]);
 
@@ -75,13 +78,20 @@ export default function Player({
     if (!video) return;
     const t = () => setTime(video.currentTime || 0);
     const d = () => setDuration(Number.isFinite(video.duration) ? video.duration : 0);
+    const v = () => {
+      setVolume(video.volume);
+      setMuted(video.muted);
+    };
     video.addEventListener("timeupdate", t);
     video.addEventListener("durationchange", d);
     video.addEventListener("loadedmetadata", d);
+    video.addEventListener("volumechange", v);
+    v();
     return () => {
       video.removeEventListener("timeupdate", t);
       video.removeEventListener("durationchange", d);
       video.removeEventListener("loadedmetadata", d);
+      video.removeEventListener("volumechange", v);
     };
   }, [video]);
 
@@ -118,6 +128,49 @@ export default function Player({
     else el.requestFullscreen?.().catch(() => {});
   }
 
+  function togglePlay() {
+    if (!video) return;
+    if (video.paused) video.play().catch(() => {});
+    else video.pause();
+  }
+
+  function seekBy(sec) {
+    if (!video || !Number.isFinite(video.duration)) return;
+    video.currentTime = Math.min(video.duration, Math.max(0, video.currentTime + sec));
+  }
+
+  function toggleMute() {
+    if (!video) return;
+    video.muted = !video.muted;
+  }
+
+  function onPlayerKey(e) {
+    const tag = e.target?.tagName;
+    if (["INPUT", "BUTTON", "TEXTAREA", "SELECT", "A"].includes(tag)) return;
+    if (e.key === " " || e.key === "k") {
+      e.preventDefault();
+      togglePlay();
+    } else if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      seekBy(-5);
+    } else if (e.key === "ArrowRight") {
+      e.preventDefault();
+      seekBy(5);
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      if (video) video.volume = Math.min(1, video.volume + 0.05);
+    } else if (e.key === "ArrowDown") {
+      e.preventDefault();
+      if (video) video.volume = Math.max(0, video.volume - 0.05);
+    } else if (e.key === "f" || e.key === "F") {
+      e.preventDefault();
+      toggleFull();
+    } else if (e.key === "m" || e.key === "M") {
+      e.preventDefault();
+      toggleMute();
+    }
+  }
+
   function pickEpisode(i) {
     const target = item.episodes?.[i];
     if (!target) return;
@@ -139,6 +192,10 @@ export default function Player({
         (zoom ? " is-zoom" : "") +
         (showPanel ? " show" : "")
       }
+      tabIndex={0}
+      role="region"
+      aria-label={`播放器：${item.title}`}
+      onKeyDown={onPlayerKey}
       onClick={(e) => {
         e.stopPropagation();
         if (menu) return setMenu("");
@@ -157,7 +214,11 @@ export default function Player({
       {/* 失败：与原版一致，居中提示 + 换源 / 重试 */}
       {failed ? (
         <div className="xp-fail" onClick={(e) => e.stopPropagation()}>
-          <div className="xp-fail-text">视频加载失败</div>
+          <div className="xp-fail-text">
+            {item.local || /^(blob:|data:)/.test(item.episodes?.[index]?.url || "")
+              ? "本地视频无法播放，请确认浏览器支持该格式"
+              : "视频加载失败"}
+          </div>
           <div className="xp-fail-btns">
             <button type="button" onClick={() => onLine?.("__menu__")}>
               <Icon d={I.list} size={16} /> 换源
@@ -241,40 +302,93 @@ export default function Player({
                   >
                     {zoom ? "还原" : "放大"}
                   </button>
+                  {document.pictureInPictureEnabled && video?.requestPictureInPicture && (
+                    <button type="button" className="xp-chip" aria-label="画中画" onClick={togglePip}>
+                      画中画
+                    </button>
+                  )}
+                  <span className="xp-flex" />
                   <button
                     type="button"
                     className="xp-chip"
-                    aria-label="画中画"
-                    onClick={togglePip}
+                    aria-label={muted ? "取消静音" : "静音"}
+                    title={muted ? "取消静音" : "静音"}
+                    onClick={toggleMute}
                   >
-                    画中画
+                    {muted ? "静音" : "音量"}
                   </button>
-                  <span className="xp-flex" />
+                  <input
+                    type="range"
+                    className="xp-vol"
+                    min="0"
+                    max="1"
+                    step="0.05"
+                    aria-label="音量"
+                    value={muted ? 0 : volume}
+                    onChange={(e) => {
+                      if (!video) return;
+                      const v = Number(e.target.value);
+                      video.volume = v;
+                      video.muted = v === 0;
+                    }}
+                  />
                   <button type="button" className="xp-btn" aria-label="全屏" onClick={toggleFull}>
                     <Icon d={I.full} size={20} />
                   </button>
                 </div>
 
                 <div
+                  ref={barRef}
                   className="xp-bar"
+                  role="slider"
+                  tabIndex={0}
+                  aria-label="播放进度"
+                  aria-valuemin={0}
+                  aria-valuemax={Math.round(duration)}
+                  aria-valuenow={Math.round(seek ?? time)}
+                  aria-valuetext={`${clock(seek ?? time)} / ${clock(duration)}`}
                   onClick={(e) => e.stopPropagation()}
-                  onMouseDown={(e) => {
+                  onKeyDown={(e) => {
+                    if (!duration) return;
+                    if (e.key === "ArrowLeft") {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      seekBy(-5);
+                    } else if (e.key === "ArrowRight") {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      seekBy(5);
+                    } else if (e.key === "Home") {
+                      e.preventDefault();
+                      if (video) video.currentTime = 0;
+                    } else if (e.key === "End") {
+                      e.preventDefault();
+                      if (video) video.currentTime = duration;
+                    }
+                  }}
+                  onPointerDown={(e) => {
+                    e.stopPropagation();
+                    if (!duration) return;
                     const seekTo = (ev) => {
-                      const r = e.currentTarget.getBoundingClientRect();
+                      const r = barRef.current?.getBoundingClientRect();
+                      if (!r) return 0;
                       const p = Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width));
                       setSeek(p * duration);
                       return p;
                     };
+                    seekTo(e);
                     const move = (ev) => seekTo(ev);
                     const up = (ev) => {
                       const p = seekTo(ev);
                       if (video) video.currentTime = p * duration;
                       setSeek(null);
-                      window.removeEventListener("mousemove", move);
-                      window.removeEventListener("mouseup", up);
+                      window.removeEventListener("pointermove", move);
+                      window.removeEventListener("pointerup", up);
+                      window.removeEventListener("pointercancel", up);
                     };
-                    window.addEventListener("mousemove", move);
-                    window.addEventListener("mouseup", up);
+                    window.addEventListener("pointermove", move);
+                    window.addEventListener("pointerup", up);
+                    window.addEventListener("pointercancel", up);
                   }}
                 >
                   <div className="xp-bar-track" />

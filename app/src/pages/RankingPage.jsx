@@ -3,9 +3,10 @@ import { ListCard } from "../ui";
 
 const PERIODS = ["本周热播", "本月热播", "总排行"];
 
-export default function RankingPage({ period, onPeriod, rows, onOpen, fallback = false }) {
+export default function RankingPage({ period, onPeriod, rows, onOpen, onHome, fallback = false }) {
   return (
-    <div className="page-pad">
+    <div className="page-pad ranking-page">
+      <h1 className="sr-only">排行榜</h1>
       <div
         style={{
           display: "flex",
@@ -32,13 +33,18 @@ export default function RankingPage({ period, onPeriod, rows, onOpen, fallback =
         </div>
       ) : null}
       {!rows.length ? (
-        <div className="legacy-note" style={{ textAlign: "center" }}>
-          当前时段还没有播放记录，播放影片后即可生成排行。
+        <div className="legacy-note empty-cta">
+          <div>当前时段还没有播放记录，播放影片后即可生成排行。</div>
+          {onHome ? (
+            <button type="button" className="hot-chip" onClick={onHome}>
+              去首页看看
+            </button>
+          ) : null}
         </div>
       ) : (
-        <div className="xnm-list">
+        <div className="xnm-list media-cards">
           {rows.map((x, i) => (
-            <div key={x.id} style={{ position: "relative" }}>
+            <div className="rank-entry" key={x.id}>
               <ListCard
                 item={x}
                 badge={x.remarks || x.status}
@@ -51,18 +57,7 @@ export default function RankingPage({ period, onPeriod, rows, onOpen, fallback =
                   .slice(0, 4)}
                 onClick={() => onOpen(x)}
               />
-              <span
-                style={{
-                  position: "absolute",
-                  left: -2,
-                  top: -6,
-                  fontSize: 12,
-                  fontWeight: 800,
-                  color: i < 3 ? "#ff7a1a" : "#b9bec3",
-                  fontStyle: "italic",
-                  textShadow: "0 1px 2px #fff",
-                }}
-              >
+              <span className={"rank-index" + (i < 3 ? " top" : "")}>
                 {i + 1}
               </span>
             </div>

@@ -1,9 +1,11 @@
 import React, { useEffect, useRef, useState } from "react";
 import { SearchOutlined, LeftOutlined, CloseCircleFilled } from "@ant-design/icons";
+import { Modal } from "antd";
 import { searchPage } from "../xnmCrypto";
 import { ListCard, SkeletonList } from "../ui";
 
-const HIST_KEY = "xnm.v1.searchHistory";
+import { clearSearches, recentSearches, rememberSearch } from "../searchHistory";
+
 const HOT = [
   "仙逆",
   "斗罗大陆",
@@ -16,15 +18,6 @@ const HOT = [
   "云初令",
   "此刻的生活",
 ];
-
-const readHist = () => {
-  try {
-    const v = JSON.parse(localStorage.getItem(HIST_KEY) || "[]");
-    return Array.isArray(v) ? v.filter((x) => typeof x === "string") : [];
-  } catch {
-    return [];
-  }
-};
 
 export const toSearchCard = (it) => ({
   id: "xnm:" + it.vod_id,
@@ -40,7 +33,7 @@ export const toSearchCard = (it) => ({
   xnm: true,
 });
 
-export default function SearchPage({ initial = "", onBack, onOpen }) {
+export default function SearchPage({ initial = "", desktop, onSearch, onBack, onOpen }) {
   const [text, setText] = useState(initial);
   const [term, setTerm] = useState(initial.trim());
   const [rows, setRows] = useState([]);
@@ -49,16 +42,15 @@ export default function SearchPage({ initial = "", onBack, onOpen }) {
   const [loading, setLoading] = useState(false);
   const [more, setMore] = useState(false);
   const [err, setErr] = useState("");
-  const [hist, setHist] = useState(readHist);
+  const [hist, setHist] = useState(recentSearches);
   const input = useRef(null);
   const run = useRef(0);
-  const termRef = useRef(term);
-  termRef.current = term;
 
   useEffect(() => {
+    if (desktop || text.trim() === term) return;
     const timer = setTimeout(() => setTerm(text.trim()), 320);
     return () => clearTimeout(timer);
-  }, [text]);
+  }, [text, desktop, term]);
 
   useEffect(() => {
     input.current?.focus();
@@ -67,6 +59,7 @@ export default function SearchPage({ initial = "", onBack, onOpen }) {
   useEffect(() => {
     const t = term.trim();
     if (!t) {
+      run.current++;
       setRows([]);
       setTotal(0);
       setErr("");
@@ -76,12 +69,6 @@ export default function SearchPage({ initial = "", onBack, onOpen }) {
     }
     load(t, 1);
   }, [term]);
-
-  function remember(t) {
-    const next = [t, ...readHist().filter((x) => x !== t)].slice(0, 12);
-    localStorage.setItem(HIST_KEY, JSON.stringify(next));
-    setHist(next);
-  }
 
   async function load(t, p) {
     const id = ++run.current;
@@ -98,7 +85,7 @@ export default function SearchPage({ initial = "", onBack, onOpen }) {
       setRows((old) => (p === 1 ? items : [...old, ...items]));
       setTotal(Number(r.total) || (p === 1 ? items.length : 0));
       setPage(p);
-      if (p === 1 && items.length) remember(t);
+      if (!desktop && p === 1 && items.length) setHist(rememberSearch(t));
       if (p === 1 && !items.length) setErr("");
     } catch (e) {
       if (id !== run.current) return;
@@ -112,51 +99,59 @@ export default function SearchPage({ initial = "", onBack, onOpen }) {
   }
 
   const pick = (word) => {
+    if (desktop) return onSearch(word);
+    setHist(rememberSearch(word));
+    if (word && word === term) load(word, 1);
     setText(word);
     setTerm(word.trim());
   };
 
   return (
-    <div className="page-pad">
-      <div className="search-top">
-        <button
-          className="xnm-iconbtn"
-          type="button"
-          onClick={onBack}
-          aria-label="返回"
-        >
-          <LeftOutlined />
-        </button>
-        <div className="search-field">
-          <SearchOutlined style={{ color: "#9aa0a6" }} />
-          <input
-            ref={input}
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            placeholder="请输入关键字"
-            enterKeyHint="search"
-            onKeyDown={(e) => {
-              if (e.key === "Enter") setTerm(text.trim());
-            }}
-          />
-          {text ? (
-            <button
-              type="button"
-              aria-label="清空"
-              onClick={() => {
-                setText("");
-                setTerm("");
+    <div className="page-pad search-page">
+      <h1 className="sr-only">搜索</h1>
+      {!desktop && (
+        <header className="search-top">
+          <button
+            className="xnm-iconbtn"
+            type="button"
+            onClick={onBack}
+            aria-label="返回"
+          >
+            <LeftOutlined />
+          </button>
+          <div className="search-field">
+            <SearchOutlined style={{ color: "#9aa0a6" }} />
+            <input
+              ref={input}
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              placeholder="请输入关键字"
+              aria-label="搜索关键字"
+              enterKeyHint="search"
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.nativeEvent.isComposing && e.keyCode !== 229)
+                  pick(text.trim());
               }}
-              style={{ border: 0, background: "none", color: "#c2c6c9", padding: 0, cursor: "pointer" }}
-            >
-              <CloseCircleFilled />
-            </button>
-          ) : null}
-        </div>
-        <button className="search-cancel" type="button" onClick={() => setTerm(text.trim())}>
-          搜索
-        </button>
-      </div>
+            />
+            {text ? (
+              <button
+                type="button"
+                aria-label="清空"
+                onClick={() => {
+                  setText("");
+                  setTerm("");
+                }}
+                style={{ border: 0, background: "none", color: "#c2c6c9", padding: 0, cursor: "pointer" }}
+              >
+                <CloseCircleFilled />
+              </button>
+            ) : null}
+          </div>
+          <button className="search-cancel" type="button" onClick={() => pick(text.trim())}>
+            搜索
+          </button>
+        </header>
+      )}
 
       {!term ? (
         <>
@@ -166,10 +161,19 @@ export default function SearchPage({ initial = "", onBack, onOpen }) {
                 搜索历史
                 <button
                   type="button"
-                  onClick={() => {
-                    localStorage.removeItem(HIST_KEY);
-                    setHist([]);
-                  }}
+                  onClick={() =>
+                    Modal.confirm({
+                      title: "清空搜索历史？",
+                      content: "清空后无法恢复。",
+                      okText: "清空",
+                      cancelText: "取消",
+                      okButtonProps: { danger: true },
+                      onOk: () => {
+                        clearSearches();
+                        setHist([]);
+                      },
+                    })
+                  }
                   style={{ border: 0, background: "none", color: "#b0b5b9", fontSize: 12, cursor: "pointer" }}
                 >
                   清空
@@ -204,7 +208,7 @@ export default function SearchPage({ initial = "", onBack, onOpen }) {
                 : err
                   ? "搜索异常"
                   : rows.length
-                    ? `共 ${total || rows.length} 条结果`
+                    ? `${desktop ? `“${term}” · ` : ""}共 ${total || rows.length} 条结果`
                     : "没有找到相关影片"}
             </span>
             {loading ? <span className="spinner" /> : null}

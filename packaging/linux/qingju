@@ -1,0 +1,4 @@
+#!/bin/sh
+set -eu
+base=$(dirname "$(readlink -f "$0")")/../lib/qingju
+exec /usr/bin/gjs -m "$base/window.js"

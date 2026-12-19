@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=青橘放映室
+GenericName=视频播放器
+Comment=浏览影片、观看剧集和管理收藏
+Exec=qingju
+TryExec=qingju
+Icon=top.gzykzy.QingJu
+Terminal=false
+Categories=AudioVideo;Video;Player;
+Keywords=青橘;影视;电影;视频;QingJu;
+StartupNotify=true
+StartupWMClass=top.gzykzy.QingJu

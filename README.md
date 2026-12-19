@@ -1,9 +1,9 @@
 <div align="center">
-  <img src="app/public/logo.png" width="88" alt="小柠檬" />
+  <img src="app/public/logo.png" width="88" alt="青橘放映室" />
 
-  <h1>小柠檬放映室 · xnm-cinema</h1>
+  <h1>青橘放映室 · xnm-cinema</h1>
 
-  <p>原版小柠檬 App 的 Web 还原版：无广告、免登录，PC 与移动端自适应。<br/>搜索、分类、详情、线路切换、播放与评论浏览全部在浏览器内完成。</p>
+  <p>青橘放映室的影视聚合 Web 客户端：无广告、免登录，PC 与移动端自适应。<br/>搜索、分类、详情、线路切换、播放与评论浏览全部在浏览器内完成。</p>
 
   <p>
     <a href="https://github.com/OverfireWater/xnm-cinema"><img alt="Stars" src="https://img.shields.io/github/stars/OverfireWater/xnm-cinema?style=flat-square&logo=github&label=Stars&color=1faa4b" /></a>
@@ -11,16 +11,16 @@
     <a href="https://github.com/OverfireWater/xnm-cinema"><img alt="Star Trend" src="https://img.shields.io/badge/Star%20Trend-上涨趋势-1faa4b?style=flat-square&logo=github" /></a>
     <a href="https://github.com/OverfireWater/xnm-cinema"><img alt="Downloads" src="https://img.shields.io/github/downloads/OverfireWater/xnm-cinema/total?style=flat-square&label=Downloads&color=1faa4b" /></a>
     <a href="https://github.com/OverfireWater/xnm-cinema"><img alt="Views" src="https://hits.seeyoufarm.com/api/count/incr/badge.svg?url=https%3A%2F%2Fgithub.com%2FOverfireWater%2Fxnm-cinema&count_bg=%231FAA4B&title_bg=%23555555&icon=github.svg&icon_color=%23E7E7E7&title=Views&edge_flat=true" /></a>
-    <a href="https://github.com/OverfireWater/xnm-cinema"><img alt="Version" src="https://img.shields.io/badge/version-2.3.0%20adfree-1faa4b?style=flat-square" /></a>
+    <a href="https://github.com/OverfireWater/xnm-cinema"><img alt="Version" src="https://img.shields.io/badge/version-2.4.0%20adfree-1faa4b?style=flat-square" /></a>
   </p>
 </div>
 
 ## 项目简介
 
-小柠檬放映室是一个基于 React 的影视聚合前端，按原版小柠檬 Android 客户端的界面与交互重做，并针对 PC 浏览器重新编排了排版结构。项目不包含广告 SDK、统计 SDK 与账号体系，所有页面、加解密与线路解析都在浏览器内完成，服务端只做静态托管与透明转发。
+青橘放映室是一个基于 React 的影视聚合前端，面向 PC 浏览器、Android WebView 和 Linux GTK 桌面客户端提供统一的页面与播放体验。项目不包含广告 SDK、统计 SDK 与账号体系，所有页面、加解密与线路解析都在浏览器内完成，服务端只做静态托管与透明转发。
 
 - 线上演示：<https://xnm.gzykzy.top/>
-- 当前版本：`2.3.0` / 无广告版，对应 tag [`v2.3.0-adfree`](https://github.com/OverfireWater/xnm-cinema)
+- 当前版本：`2.4.0` / 无广告版，对应 tag [`v2.4.0-adfree`](https://github.com/OverfireWater/xnm-cinema)
 - 开源协议：MIT
 
 ## 界面预览
@@ -34,12 +34,14 @@
 ### PC 端
 
 - 左侧固定 tab 导航：首页 / 排行榜 / 我的 + 全部分类，顶部横滑分类改为纵向排列。
-- 影视卡片横排展示，随窗口宽度自适应列数；详情页分上下两个板块。
+- 首页顶部固定搜索 header；其他页面搜索栏保留在左上角。
+- 影视卡片恢复原版上下结构，大封面在上、标题在下，从左到右自适应排列。
+- 整块主内容区使用 5px 留白与圆角卡片包裹；详情页分上下两个板块。
 - 上板块左侧为播放窗口，右侧为影片信息、操作按钮与线路切换。
 - 下板块为「选集 / 评论」两个 tab：选集每页最多 5 行、支持上一页 / 下一页；评论只读展示，不保留评论输入框。
 - 播放器支持播放 / 暂停、上下集、进度拖动、倍速、放大（网页内全屏）、画中画与全屏。
 - 左下角提供「版本更新」入口，可直接查看当前版本。
-- 「我的」页展示已登录状态：卡通头像与昵称。
+- 「我的」页展示已登录状态：卡通头像与昵称；PC 端改为左右分栏账户面板。
 
 ### 通用
 
@@ -73,7 +75,11 @@ npm --prefix app run dev
 npm --prefix app run build
 ```
 
-本地开发时 `/api/` 会代理到 `127.0.0.1:8901` 的转发服务；只浏览静态页面可先不启动转发。
+本地开发时 `/api/` 默认代理到线上生产站点 `https://xnm.gzykzy.top/`，因此开发页直接展示真实片库、搜索、详情与播放数据，不依赖本地转发服务。局域网 HTTP 地址不是安全上下文，浏览器不会提供 `crypto.subtle`，项目内置了纯 JS AES 回退实现，通过 `http://192.168.x.x:5173/` 访问同样可用，无需额外跨域或 HTTPS 配置。需要指向本地或自建中转时，启动开发服务前设置 `XNM_API_TARGET`：
+
+```bash
+XNM_API_TARGET=http://127.0.0.1:8901 npm --prefix app run dev
+```
 
 ## 构建与部署
 
@@ -96,7 +102,7 @@ docker run -d --name xnm-cinema --restart unless-stopped -p 127.0.0.1:18090:80 x
 
 ### 桌面与移动端
 
-`bash build.sh` 生成网页包与 Windows WebView2 程序；`bash package-all.sh` 额外构建 Android APK。构建产物位于 `release/`，不纳入 Git 版本管理。
+`bash build.sh` 生成网页包与 Windows WebView2 程序；`bash package-all.sh` 额外构建 Android APK；`bash packaging/linux/build.sh` 生成 Ubuntu 24.04 amd64 Linux 安装包。构建产物位于 `release/`，不纳入 Git 版本管理。
 
 ## 验收
 

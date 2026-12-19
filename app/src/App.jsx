@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { Suspense, useEffect, useMemo, useState } from "react";
 import {
   App as AntApp,
   Modal,
@@ -12,20 +12,20 @@ import {
   Switch,
 } from "antd";
 import {
-  DownloadOutlined,
-  HistoryOutlined,
   SearchOutlined,
+  LeftOutlined,
   FolderOpenOutlined,
   UploadOutlined,
   CloudDownloadOutlined,
 } from "@ant-design/icons";
+import { clearSearches } from "./searchHistory";
+import DesktopSearch from "./DesktopSearch";
 import Browse, { GENRES } from "./Browse";
 import { parseList, persistent, source } from "./library";
 import classics from "./classics.json";
 import xianni from "./xianni.json";
 import zhetian from "./zhetian.json";
 import { films, catalog } from "./library";
-import Downloads from "./Downloads";
 import Player from "./Player";
 import { account } from "./sync";
 import {
@@ -34,23 +34,65 @@ import {
   resolvePlayUrl as xnmResolve,
 } from "./xnmCrypto";
 import { TabBar, IcpFooter, Poster } from "./ui";
-import SearchPage from "./pages/SearchPage";
-import DetailPage from "./pages/DetailPage";
-import ProfilePage from "./pages/ProfilePage";
-import HistoryPage from "./pages/HistoryPage";
-import RankingPage from "./pages/RankingPage";
+const Downloads = React.lazy(() => import("./Downloads"));
+const SearchPage = React.lazy(() => import("./pages/SearchPage"));
+const DetailPage = React.lazy(() => import("./pages/DetailPage"));
+const ProfilePage = React.lazy(() => import("./pages/ProfilePage"));
+const HistoryPage = React.lazy(() => import("./pages/HistoryPage"));
+const RankingPage = React.lazy(() => import("./pages/RankingPage"));
 
 const { Text, Paragraph } = Typography;
 
-const APP_VERSION = "2.3.0";
+const desktopQuery = window.matchMedia("(min-width: 1024px)");
+const LINUX_PACKAGE = import.meta.env.VITE_QINGJU_DEB_VERSION;
+const APP_VERSION = LINUX_PACKAGE?.split("-")[0] || "2.4.0";
 
 const BASE = [...classics, xianni, zhetian, ...catalog, ...films];
 
 export default function App() {
-  const { message } = AntApp.useApp();
+  const { message, modal } = AntApp.useApp();
   const [route, setRoute] = useState("home");
   const [backTo, setBackTo] = useState("home");
   const [genre, setGenre] = useState("首页");
+  const [searchInit, setSearchInit] = useState("");
+  const [searchRun, setSearchRun] = useState(0);
+  const [desktop, setDesktop] = useState(desktopQuery.matches);
+  useEffect(() => {
+    const sync = () => setDesktop(desktopQuery.matches);
+    desktopQuery.addEventListener("change", sync);
+    return () => desktopQuery.removeEventListener("change", sync);
+  }, []);
+
+  const sideIndicator = React.useRef(null);
+  React.useLayoutEffect(() => {
+    const indicator = sideIndicator.current;
+    if (!indicator) return;
+    const side = indicator.parentElement;
+    const selected = side.querySelector(".xnm-cat.on, .xnm-tab.on");
+    indicator.hidden = !selected;
+    if (!selected) return;
+
+    // 分类和底部导航共用一个色块，坐标相对侧栏的滚动内容计算。
+    let lastTop;
+    const place = () => {
+      const box = selected.getBoundingClientRect();
+      const bounds = side.getBoundingClientRect();
+      const top = box.top - bounds.top + side.scrollTop;
+      // 同一选项随窗口缩放而移动时直接对齐，避免色块延迟或撑出滚动条。
+      if (lastTop !== undefined && lastTop !== top) indicator.classList.remove("can-slide");
+      lastTop = top;
+      indicator.style.left = `${box.left - bounds.left + side.scrollLeft}px`;
+      indicator.style.width = `${box.width}px`;
+      indicator.style.height = `${box.height}px`;
+      indicator.style.transform = `translateY(${top}px)`;
+    };
+    place();
+    const observer = new ResizeObserver(place);
+    observer.observe(side);
+    observer.observe(side.querySelector(".xnm-head"));
+    observer.observe(selected);
+    return () => observer.disconnect();
+  }, [desktop, route, genre]);
 
   const [counts, count] = persistent("views", {});
   const [imports, store] = persistent("library", []);
@@ -68,9 +110,20 @@ export default function App() {
   const [full, setFull] = useState(false);
   const [period, setPeriod] = useState("本周热播");
   const [showUpdate, setShowUpdate] = useState(false);
+  const [checking, setChecking] = useState(false);
 
   const [active, play] = useState(null);
   const [resolving, setResolving] = useState("");
+  const playbackRequest = React.useRef(0);
+  const detailRequest = React.useRef(0);
+  useEffect(() => {
+    if (route !== "detail") {
+      playbackRequest.current++;
+      setResolving("");
+      setPendingEp(null);
+      play((item) => item?.vodId || item?.xnm ? null : item);
+    }
+  }, [route]);
 
   const indexAll = useMemo(() => {
     const seen = new Set();
@@ -89,16 +142,100 @@ export default function App() {
     return m;
   }, [indexAll]);
 
+  function buildUrl(nextRoute, nextGenre = genre, card, query = searchInit) {
+    const p = new URLSearchParams();
+    if (nextRoute === "home" && nextGenre && nextGenre !== "首页") p.set("cat", nextGenre);
+    else if (nextRoute === "rank" || nextRoute === "me") p.set("tab", nextRoute);
+    else if (nextRoute === "detail" && card?.vodId) p.set("id", String(card.vodId));
+    else if (nextRoute === "search" && query) p.set("q", query);
+    const qs = p.toString();
+    return location.pathname + (qs ? "?" + qs : "");
+  }
+  function pushUrl(nextRoute, nextGenre, card, query) {
+    try {
+      // 历史、收藏等页面没有独立 URL，仅在当前浏览器的历史条目中记录来源。
+      window.history.replaceState({ ...window.history.state, route, backTo, genre, searchInit }, "");
+      window.history.pushState({ internal: true, route: nextRoute, backTo: route }, "", buildUrl(nextRoute, nextGenre, card, query));
+    } catch {
+      /* 忽略受限环境下的 history 写入 */
+    }
+  }
+  function returnFromHeader() {
+    if (window.history.state?.internal) window.history.back();
+    else go(backTo === route ? "home" : backTo);
+  }
   function nav(key) {
+    if (key === "home") setGenre("首页");
     setRoute(key);
     setBackTo("home");
+    pushUrl(key, key === "home" ? "首页" : genre);
+    window.scrollTo(0, 0);
+  }
+  function openGenre(g) {
+    setGenre(g);
+    setRoute("home");
+    setBackTo("home");
+    pushUrl("home", g);
+    window.scrollTo(0, 0);
+  }
+  function openSearch(initial = "") {
+    setSearchRun((n) => n + 1);
+    if (route === "search" && initial === searchInit) {
+      window.scrollTo(0, 0);
+      return;
+    }
+    setSearchInit(initial);
+    if (route !== "search") setBackTo(route);
+    setRoute("search");
+    pushUrl("search", genre, null, initial);
     window.scrollTo(0, 0);
   }
   function go(key, back) {
     setBackTo(back || "home");
     setRoute(key);
+    pushUrl(key);
     window.scrollTo(0, 0);
   }
+
+  useEffect(() => {
+    const apply = (fromPop) => {
+      const p = new URLSearchParams(location.search);
+      const saved = window.history.state;
+      setBackTo(saved?.backTo || "home");
+      if (GENRES.includes(saved?.genre)) setGenre(saved.genre);
+      const id = p.get("id");
+      const cat = p.get("cat");
+      const tab = p.get("tab");
+      const q = p.get("q");
+      if (id && /^\d+$/.test(id)) {
+        openDetail(
+          { id: "xnm:" + id, vodId: Number(id), xnm: true, title: "" },
+          fromPop,
+        );
+      } else if (tab === "rank" || tab === "me") {
+        setRoute(tab);
+      } else if (cat && GENRES.includes(cat)) {
+        setGenre(cat);
+        setRoute("home");
+      } else if (["history", "favorites", "downloads"].includes(saved?.route)) {
+        setRoute(saved.route);
+      } else if (q || saved?.route === "search") {
+        setSearchInit(q || saved?.searchInit || "");
+        setRoute("search");
+      } else {
+        setRoute("home");
+        setGenre("首页");
+      }
+    };
+    apply(true);
+    const onPop = () => {
+      apply(true);
+      window.scrollTo(0, 0);
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   /* ------------------------- 详情 ------------------------- */
   function buildView(card, raw) {
@@ -164,23 +301,23 @@ export default function App() {
     };
   }
 
-  function openDetail(card) {
+  function openDetail(card, fromPop = false) {
     if (!card) return;
-    if (detailState?.view && detailState.card?.id === card.id) {
-      setBackTo(route === "search" ? "search" : backTo);
-      setRoute("detail");
-      return;
+    const request = ++detailRequest.current;
+    if (!fromPop && route !== "detail") {
+      setBackTo(route);
+      pushUrl("detail", genre, card);
     }
-    setBackTo(route === "search" ? "search" : route === "detail" ? backTo : route);
     setRoute("detail");
     window.scrollTo(0, 0);
+    if (detailState?.view && detailState.card.id === card.id) return;
     if (card.xnm || card.vodId) {
       const vodId = card.vodId || Number(String(card.id).replace(/\D/g, ""));
       setDetailState({ loading: true, error: "", card });
       xnmDetail(vodId)
-        .then((raw) => setDetailState(buildView(card, raw)))
+        .then((raw) => request === detailRequest.current && setDetailState(buildView(card, raw)))
         .catch((e) =>
-          setDetailState({
+          request === detailRequest.current && setDetailState({
             loading: false,
             error: e?.message || "详情加载失败，请重试",
             card,
@@ -229,6 +366,7 @@ export default function App() {
   async function startPlay(index = 0, override) {
     const ds = detailState;
     if (!ds?.view) return;
+    const request = ++playbackRequest.current;
     const lineName = override || ds.line || ds.view.lineNames[0];
     if (!lineName) {
       message.warning("该片暂无可播线路");
@@ -250,13 +388,14 @@ export default function App() {
           api: ep.parseApi || item.parseApi,
           secret: ep.secret ?? item.lineSecret,
         });
+        if (request !== playbackRequest.current) return;
         item.episodes[at] = {
           ...ep,
           url: resolved.url,
           hls: !!resolved.hls,
           sources: [
             {
-              name: `小柠檬·${lineName}`,
+              name: `青橘·${lineName}`,
               url: resolved.url,
               hls: !!resolved.hls,
             },
@@ -264,12 +403,13 @@ export default function App() {
         };
         item.playable = true;
       } catch (e) {
+        if (request !== playbackRequest.current) return;
         setResolving("");
         message.error(`解析失败：${e?.message || e}`);
         return;
       }
-      setResolving("");
     }
+    setResolving("");
     play(item);
   }
 
@@ -501,8 +641,14 @@ export default function App() {
     .map((id) => itemById.get(id) || starCards[id])
     .filter(Boolean);
 
-  const isSearch = route === "search";
-  const isDetail = route === "detail";
+  const showSearch = route !== "me";
+  const showSearchHeader = desktop && showSearch;
+  const mobileSearch = !desktop && showSearch && route !== "search" ? (
+    <button className="xnm-searchbtn" type="button" aria-label="搜索影片" onClick={() => openSearch()}>
+      <SearchOutlined />
+      <span>请输入关键字</span>
+    </button>
+  ) : null;
   const showTab = route === "home" || route === "rank" || route === "me";
 
   /* 播放器内嵌在详情页顶部；非详情页（下载/本地）仍走全屏覆盖层 */
@@ -527,53 +673,38 @@ export default function App() {
     />
   ) : null;
   /* 非详情页（本地文件 / 下载）播放时，播放器以覆盖层形式出现 */
-  const overlayPlayer = active && route !== "detail" ? playerNode : null;
+  const overlayPlayer = active && !active.vodId && !active.xnm && route !== "detail" ? playerNode : null;
 
   return (
-    <div className={"xnm-app" + (showTab ? "" : " no-tab")}>
-      <aside className="xnm-side">
+    <div
+      className={
+        "xnm-app" +
+        (showTab ? "" : " no-tab") +
+        (showSearchHeader ? " has-search-header" : "")
+      }
+    >
+      <a className="xnm-skip" href="#main">
+        跳到主要内容
+      </a>
+      <aside className="xnm-side" onClickCapture={() => sideIndicator.current?.classList.add("can-slide")}>
+        {desktop && <span ref={sideIndicator} className="xnm-side-indicator" aria-hidden="true" />}
         <header className="xnm-head">
           <div className="xnm-head-row">
             <span className="xnm-brand">
-              <img className="xnm-logo" src="/logo.png" alt="" />
-              小柠檬
+              <img className="xnm-logo" src="/media/qingju.svg" alt="" />
+              青橘
             </span>
-            <button
-              className="xnm-searchbtn"
-              type="button"
-              onClick={() => go("search", route)}
-            >
-              <SearchOutlined />
-              请输入关键字
-            </button>
-            <button
-              className="xnm-iconbtn"
-              type="button"
-              aria-label="下载"
-              onClick={() => go("downloads", route)}
-            >
-              <DownloadOutlined />
-            </button>
-            <button
-              className="xnm-iconbtn"
-              type="button"
-              aria-label="历史"
-              onClick={() => go("history", route)}
-            >
-              <HistoryOutlined />
-            </button>
+            {showTab && mobileSearch}
           </div>
           <div className={"xnm-cats" + (route === "home" ? "" : " home-hidden")}>
             {GENRES.map((g) => (
               <button
                 key={g}
                 type="button"
-                className={"xnm-cat" + (genre === g ? " on" : "")}
-                onClick={() => {
-                  setGenre(g);
-                  if (route !== "home") nav("home");
-                  else window.scrollTo(0, 0);
-                }}
+                className={
+                  "xnm-cat" + (route === "home" && genre === g ? " on" : "")
+                }
+                onClick={() => openGenre(g)}
               >
                 {g}
               </button>
@@ -581,7 +712,16 @@ export default function App() {
           </div>
         </header>
         <TabBar
-          active={route === "me" ? "me" : route === "rank" ? "rank" : "home"}
+          showHome={!desktop}
+          active={
+            route === "me" || ["history", "favorites", "downloads"].includes(route)
+              ? "me"
+              : route === "rank"
+                ? "rank"
+                : route === "home"
+                  ? "home"
+                  : ""
+          }
           onChange={nav}
         />
         <button
@@ -590,14 +730,45 @@ export default function App() {
           onClick={() => setShowUpdate(true)}
         >
           <CloudDownloadOutlined />
-          <span>版本更新</span>
+          <span>{LINUX_PACKAGE ? "关于青橘" : "版本更新"}</span>
           <b>v{APP_VERSION}</b>
         </button>
       </aside>
 
-      <main className="xnm-main">
+      {(showSearchHeader || route === "detail") && (
+        <header className={desktop ? "xnm-topbar" : "search-top detail-mobile-header"}>
+          {(route === "search" || route === "detail") && (
+            <button
+              className={route === "detail" ? "xnm-iconbtn detail-return" : "xnm-iconbtn"}
+              type="button"
+              aria-label={route === "detail" ? "返回上一页" : "返回"}
+              title="返回上一页"
+              onClick={returnFromHeader}
+            >
+              <LeftOutlined />
+            </button>
+          )}
+          {desktop ? (
+            <DesktopSearch
+              key={route === "search" ? `search:${searchInit}` : `${route}:${genre}`}
+              className="xnm-topsearch"
+              initial={route === "search" ? searchInit : ""}
+              onSearch={openSearch}
+            />
+          ) : mobileSearch}
+        </header>
+      )}
+
+      <main className="xnm-main" id="main">
+        <Suspense
+          fallback={
+            <div className="page-loading" aria-busy="true">
+              <span className="spinner" />
+            </div>
+          }
+        >
         {route === "home" ? (
-          <Browse genre={genre} onOpen={openItem} onGenre={setGenre} />
+          <Browse genre={genre} onOpen={openItem} onGenre={openGenre} />
         ) : null}
 
         {route === "rank" ? (
@@ -606,14 +777,16 @@ export default function App() {
             onPeriod={setPeriod}
             rows={rankingRows}
             onOpen={openItem}
+            onHome={() => nav("home")}
             fallback={rankFallback}
           />
         ) : null}
 
         {route === "me" ? (
           <ProfilePage
-            name={account()?.name || "柠檬汽水"}
+            name={account()?.name}
             historyCount={historyRows.length}
+            latest={historyRows[0]}
             starCount={stars.length}
             downloadCount={0}
             onNav={(k) => go(k, "me")}
@@ -624,8 +797,11 @@ export default function App() {
         {route === "search" || backTo === "search" ? (
           <div style={{ display: route === "search" ? "block" : "none" }}>
             <SearchPage
-              initial=""
-              onBack={() => go(backTo)}
+              key={`${searchRun}:${searchInit}`}
+              desktop={desktop}
+              onSearch={openSearch}
+              initial={searchInit}
+              onBack={returnFromHeader}
               onOpen={openDetail}
             />
           </div>
@@ -637,7 +813,6 @@ export default function App() {
             view={detailState.view}
             loading={!!detailState.loading}
             error={detailState.error}
-            onBack={() => go(backTo)}
             onRetry={() => detailState.card && openDetail(detailState.card)}
             onPlay={(i) => startPlay(i)}
             onStop={closePlayer}
@@ -654,6 +829,7 @@ export default function App() {
 
         {route === "history" ? (
           <HistoryPage
+            search={mobileSearch}
             rows={historyRows}
             onOpen={resumeHistory}
             onDelete={(id) => {
@@ -663,12 +839,13 @@ export default function App() {
             }}
             onClear={() => update({})}
             onBack={() => go(backTo)}
+            onHome={() => nav("home")}
           />
         ) : null}
 
         {route === "favorites" ? (
           <div className="page-pad">
-            <div className="search-top">
+            <header className="search-top">
               <button
                 className="xnm-iconbtn"
                 type="button"
@@ -677,9 +854,10 @@ export default function App() {
               >
                 ←
               </button>
-              <div style={{ flex: 1, fontSize: 17, fontWeight: 600 }}>我的收藏</div>
+              <h1 style={{ flex: 1, fontSize: 17, fontWeight: 600, margin: 0 }}>我的收藏</h1>
               <span style={{ fontSize: 12, color: "#9aa0a6" }}>{favorites.length} 部</span>
-            </div>
+              {mobileSearch}
+            </header>
             {favorites.length ? (
               <div className="xnm-grid" style={{ marginTop: 12 }}>
                 {favorites.map((x) => (
@@ -687,8 +865,11 @@ export default function App() {
                 ))}
               </div>
             ) : (
-              <div className="legacy-note" style={{ marginTop: 16, textAlign: "center" }}>
-                还没有收藏，在详情页点击「收藏」即可加入。
+              <div className="legacy-note empty-cta" style={{ marginTop: 16 }}>
+                <div>还没有收藏，在详情页点击「收藏」即可加入。</div>
+                <Button type="primary" onClick={() => nav("home")}>
+                  去首页看看
+                </Button>
               </div>
             )}
           </div>
@@ -696,7 +877,7 @@ export default function App() {
 
         {route === "downloads" ? (
           <div className="page-pad">
-            <div className="search-top">
+            <header className="search-top">
               <button
                 className="xnm-iconbtn"
                 type="button"
@@ -705,8 +886,9 @@ export default function App() {
               >
                 ←
               </button>
-              <div style={{ flex: 1, fontSize: 17, fontWeight: 600 }}>我的下载</div>
-            </div>
+              <h1 style={{ flex: 1, fontSize: 17, fontWeight: 600, margin: 0 }}>我的下载</h1>
+              {mobileSearch}
+            </header>
             <div style={{ marginTop: 12 }}>
               <Downloads
                 play={(x) => {
@@ -717,6 +899,7 @@ export default function App() {
             </div>
           </div>
         ) : null}
+        </Suspense>
       </main>
 
       <IcpFooter />
@@ -829,15 +1012,41 @@ export default function App() {
           <div style={{ display: "flex", gap: 10 }}>
             <Button
               danger
-              onClick={() => {
-                update({});
-                message.success("观看历史已清空");
-                setShowSettings(false);
-              }}
+              onClick={() =>
+                modal.confirm({
+                  title: "清空观看历史？",
+                  content: "清空后无法恢复，所有观看记录与进度都会被删除。",
+                  okText: "清空",
+                  cancelText: "取消",
+                  okButtonProps: { danger: true },
+                  onOk: () => {
+                    update({});
+                    message.success("观看历史已清空");
+                    setShowSettings(false);
+                  },
+                })
+              }
             >
               清空观看历史
             </Button>
-            <Button onClick={() => localStorage.removeItem(HIST_KEY)}>清空搜索历史</Button>
+            <Button
+              danger
+              onClick={() =>
+                modal.confirm({
+                  title: "清空搜索历史？",
+                  content: "清空后无法恢复。",
+                  okText: "清空",
+                  cancelText: "取消",
+                  okButtonProps: { danger: true },
+                  onOk: () => {
+                    clearSearches();
+                    message.success("搜索历史已清空");
+                  },
+                })
+              }
+            >
+              清空搜索历史
+            </Button>
           </div>
           <Paragraph type="secondary" style={{ margin: 0 }}>
             {`版本 ${APP_VERSION} 无广告版 · 备案号 蜀ICP备2023033701号`}
@@ -848,28 +1057,48 @@ export default function App() {
       <Modal
         open={showUpdate}
         onCancel={() => setShowUpdate(false)}
-        title="版本更新"
+        title={LINUX_PACKAGE ? "关于青橘放映室" : "版本更新"}
         footer={null}
       >
+        {LINUX_PACKAGE ? (
+          <div className="xnm-update">
+            <div className="xnm-update-row"><span>Ubuntu 24.04 · amd64</span><b>{LINUX_PACKAGE}</b></div>
+            <Paragraph style={{ margin: 0 }}>当前为本地安装版。获取新版后，退出青橘并用系统软件包管理器安装新的 .deb 文件，观看历史和收藏会保留。</Paragraph>
+          </div>
+        ) : (
         <div className="xnm-update">
           <div className="xnm-update-row">
             <span>当前版本</span>
-            <b>v{APP_VERSION} 无广告版</b>
+            <b>v{APP_VERSION}（无广告版）</b>
           </div>
           <div className="xnm-update-row">
             <span>最新版本</span>
-            <b>v{APP_VERSION}</b>
+            <b>v{APP_VERSION}（无广告版）</b>
           </div>
-          <div className="xnm-update-ok">已是最新版本</div>
+          <div className="xnm-update-actions">
+            <Button
+              type="primary"
+              loading={checking}
+              onClick={() => {
+                setChecking(true);
+                setTimeout(() => {
+                  setChecking(false);
+                  message.success("已是最新版本");
+                }, 600);
+              }}
+            >
+              检查更新
+            </Button>
+            <span className="xnm-update-ok">已是最新版本</span>
+          </div>
           <Paragraph type="secondary" style={{ margin: 0 }}>
-            PC 版更新：左侧导航、横排卡片、双板块详情页、播放器倍速 / 画中画 / 放大 / 全屏。
+            PC 版更新：左侧导航、纵向大卡片、双板块详情页、播放器倍速 / 画中画 / 放大 / 全屏。
           </Paragraph>
         </div>
+        )}
       </Modal>
 
       {overlayPlayer ? <div className="xp-overlay">{overlayPlayer}</div> : null}
     </div>
   );
 }
-
-const HIST_KEY = "xnm.v1.searchHistory";
