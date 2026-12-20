@@ -275,6 +275,21 @@ body {
   object-fit: cover;
   display: block;
 }
+.cover-title {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  padding: 12%;
+  text-align: center;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+  color: white;
+  background: linear-gradient(150deg, #297459, #203954);
+}
 .poster-img .ph {
   position: absolute;
   inset: 0;

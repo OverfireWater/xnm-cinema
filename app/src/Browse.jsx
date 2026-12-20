@@ -37,7 +37,14 @@ const memo = (key, fn) => {
 };
 
 export function loadShelf(tid, page = 1, order = "最新") {
-  return memo(`${tid}:${page}:${order}`, () => videoList(tid, page, order));
+  return memo(`${tid}:${page}:${order}`, async () => {
+    const result = await videoList(tid, page, order);
+    if (page !== 1 || result.data?.length) return result;
+    // Empty first pages can be transient. Never cache them for the whole session.
+    const retry = await videoList(tid, page, order);
+    if (!retry.data?.length) throw new Error("暂无分类数据");
+    return retry;
+  });
 }
 
 function Shelf({ title, tid, onMore, onOpen, limit }) {
@@ -100,6 +107,7 @@ export default function Browse({ genre, onOpen, onGenre }) {
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
   const [order, setOrder] = useState("最新");
+  const [retry, setRetry] = useState(0);
   const run = useRef(0);
   const tid = TID[genre];
   const shelves = useRef(null);
@@ -136,7 +144,7 @@ export default function Browse({ genre, onOpen, onGenre }) {
       })
       .catch(() => id === run.current && setFailed(true))
       .finally(() => id === run.current && setLoading(false));
-  }, [genre, order, tid, home]);
+  }, [genre, order, tid, home, retry]);
 
   async function more() {
     const id = run.current;
@@ -191,7 +199,7 @@ export default function Browse({ genre, onOpen, onGenre }) {
       ) : failed ? (
         <div className="legacy-note shelf-fail">
           内容加载失败
-          <button type="button" className="hot-chip" style={{ color: "#1faa4b", marginLeft: 10 }} onClick={() => setOrder((o) => o)}>
+          <button type="button" className="hot-chip" style={{ color: "#1faa4b", marginLeft: 10 }} onClick={() => setRetry((n) => n + 1)}>
             重试
           </button>
         </div>

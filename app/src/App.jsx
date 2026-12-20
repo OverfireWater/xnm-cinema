@@ -45,7 +45,7 @@ const { Text, Paragraph } = Typography;
 
 const desktopQuery = window.matchMedia("(min-width: 1024px)");
 const LINUX_PACKAGE = import.meta.env.VITE_QINGJU_DEB_VERSION;
-const APP_VERSION = LINUX_PACKAGE?.split("-")[0] || "2.4.0";
+const APP_VERSION = LINUX_PACKAGE?.split("-")[0] || "2.4.1";
 
 const BASE = [...classics, xianni, zhetian, ...catalog, ...films];
 
@@ -110,7 +110,6 @@ export default function App() {
   const [full, setFull] = useState(false);
   const [period, setPeriod] = useState("本周热播");
   const [showUpdate, setShowUpdate] = useState(false);
-  const [checking, setChecking] = useState(false);
 
   const [active, play] = useState(null);
   const [resolving, setResolving] = useState("");
@@ -1071,28 +1070,8 @@ export default function App() {
             <span>当前版本</span>
             <b>v{APP_VERSION}（无广告版）</b>
           </div>
-          <div className="xnm-update-row">
-            <span>最新版本</span>
-            <b>v{APP_VERSION}（无广告版）</b>
-          </div>
-          <div className="xnm-update-actions">
-            <Button
-              type="primary"
-              loading={checking}
-              onClick={() => {
-                setChecking(true);
-                setTimeout(() => {
-                  setChecking(false);
-                  message.success("已是最新版本");
-                }, 600);
-              }}
-            >
-              检查更新
-            </Button>
-            <span className="xnm-update-ok">已是最新版本</span>
-          </div>
           <Paragraph type="secondary" style={{ margin: 0 }}>
-            PC 版更新：左侧导航、纵向大卡片、双板块详情页、播放器倍速 / 画中画 / 放大 / 全屏。
+            请在项目发行页核对版本号。安装桌面新版前，请先退出青橘放映室。
           </Paragraph>
         </div>
         )}

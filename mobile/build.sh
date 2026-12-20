@@ -52,5 +52,7 @@ signer=(java -jar "$bt/lib/apksigner.jar")
 "${signer[@]}" sign --ks tools/local.jks --ks-pass file:tools/pass --v4-signing-enabled false --out "$work/mobile.apk" "$work/aligned.apk"
 "${signer[@]}" verify --verbose "$work/mobile.apk"
 "$bt/zipalign" -c 4 "$work/mobile.apk"
-mv "$work/mobile.apk" release/xnm-mobile.apk
-sha256sum release/xnm-mobile.apk
+out=${QINGJU_APK:-release/qingju_2.4.1_android_adfree.apk}
+mkdir -p "$(dirname "$out")"
+mv "$work/mobile.apk" "$out"
+sha256sum "$out"

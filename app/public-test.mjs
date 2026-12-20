@@ -23,7 +23,7 @@ const check = (name, ok, extra = "") => {
 };
 
 await page.goto(base, { waitUntil: "networkidle" });
-await page.waitForTimeout(1500);
+await page.locator(".xnm-grid .poster").first().waitFor({ timeout: 60000 });
 
 /* 1. 首页无外链：没有「前往xx」弹窗入口，货架全部可点进详情 */
 const posters = await page.locator(".xnm-grid .poster").count();
@@ -73,7 +73,7 @@ await page.locator(".detail-tab", { hasText: "本周热播" }).waitFor();
 await checkHeader(page, check, "排行榜");
 await page.locator(".xnm-tab", { hasText: "首页" }).click();
 await page.locator(".xnm-cat", { hasText: "电影" }).click();
-await page.locator(".xnm-grid.wide .poster").first().waitFor();
+await page.locator(".xnm-grid.wide .poster").first().waitFor({ timeout: 60000 });
 await checkHeader(page, check, "分类");
 await page.locator(".xnm-searchbtn").click();
 await page.locator(".search-field input").fill("仙逆");

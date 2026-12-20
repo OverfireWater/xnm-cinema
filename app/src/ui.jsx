@@ -1,6 +1,5 @@
 import React from "react";
 import {
-  VideoCameraOutlined,
   RightOutlined,
   LeftOutlined,
   HomeOutlined,
@@ -18,22 +17,21 @@ export function pic(url) {
   return "";
 }
 
+// Keep the title readable even if the remote host stops serving a cover.
+function Cover({ src, title }) {
+  const [failed, setFailed] = React.useState(false);
+  if (src && !failed) {
+    return <img loading="lazy" alt="" src={src} onError={() => setFailed(true)} />;
+  }
+  return <span className="cover-title" aria-hidden="true">{title || "青橘放映室"}</span>;
+}
+
 export function Poster({ item, onClick, rank, sub }) {
   const art = pic(item.art || item.pic);
   return (
     <button className="poster" onClick={onClick} aria-label={item.title} title={item.title}>
       <div className={"poster-img" + (art ? "" : " no-art")}>
-        {art ? (
-          <img
-            loading="lazy"
-            alt=""
-            src={art}
-            onError={(e) => e.currentTarget.parentElement.classList.add("img-failed")}
-          />
-        ) : null}
-        <span className="ph" aria-hidden="true">
-          <VideoCameraOutlined />
-        </span>
+        <Cover key={art} src={art} title={item.title} />
         {rank ? <span className="rank-no">{rank}</span> : null}
         {item.remarks || item.status ? (
           <span className="poster-badge">{item.remarks || item.status}</span>
@@ -52,17 +50,7 @@ export function ListCard({ item, onClick, meta, desc, tags, badge }) {
   return (
     <button className="listcard" onClick={onClick} title={item.title}>
       <div className={"listcard-pic" + (art ? "" : " no-art")}>
-        {art ? (
-          <img
-            loading="lazy"
-            alt=""
-            src={art}
-            onError={(e) => e.currentTarget.parentElement.classList.add("img-failed")}
-          />
-        ) : null}
-        <span className="ph" aria-hidden="true">
-          <VideoCameraOutlined />
-        </span>
+        <Cover key={art} src={art} title={item.title} />
         {badge ? <span className="poster-badge">{badge}</span> : null}
       </div>
       <div className="listcard-body">

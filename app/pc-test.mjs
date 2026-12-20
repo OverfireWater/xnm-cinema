@@ -226,7 +226,7 @@ check("版本更新入口可见", await page.locator(".xnm-side-version").isVisi
 await page.locator(".xnm-side-version").click();
 await page.waitForSelector(".ant-modal-container", { timeout: 10000 });
 const updateText = await page.locator(".ant-modal-container").innerText();
-check("版本更新面板", /版本更新/.test(updateText) && /已是最新版本/.test(updateText), updateText.replace(/\n/g, " ").slice(0, 60));
+check("版本更新面板", /版本更新/.test(updateText) && /当前版本/.test(updateText) && /v\d+\.\d+\.\d+/.test(updateText) && !/已是最新版本/.test(updateText), updateText.replace(/\n/g, " ").slice(0, 60));
 await page.keyboard.press("Escape");
 await page.waitForTimeout(400);
 

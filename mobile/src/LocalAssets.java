@@ -8,20 +8,25 @@ import java.io.*;
 import java.util.*;
 import java.util.regex.*;
 
-/** Serve only APK assets on a dedicated origin. Leave remote media requests to Chromium. */
+/** Pin the UI to this APK. Same-origin API calls and streams stay on the network. */
 final class LocalAssets {
-    static final String HOME = "https://appassets.androidplatform.net/index.html";
+    static final String HOME = "https://xnm.gzykzy.top/index.html";
     private static final Pattern RANGE = Pattern.compile("bytes=(\\d*)-(\\d*)");
     private final AssetManager assets;
     LocalAssets(AssetManager assets) { this.assets = assets; }
 
     static boolean local(Uri uri) {
-        return "https".equals(uri.getScheme()) && "appassets.androidplatform.net".equals(uri.getAuthority());
+        String path = uri.getPath();
+        return "https".equals(uri.getScheme()) && "xnm.gzykzy.top".equals(uri.getAuthority())
+                && path != null && (path.equals("/") || path.equals("/index.html") || path.equals("/logo.png")
+                || path.equals("/avatar.svg") || path.startsWith("/assets/")
+                || path.startsWith("/media/") || path.startsWith("/posters/"));
     }
 
     static String path(Uri uri) {
         String path = uri.getPath();
-        if (path == null || path.contains("..") || !path.matches("/(index\\.html|(?:assets|media|posters)/[\\w./-]+)"))
+        if ("/".equals(path)) return "index.html";
+        if (!local(uri) || path.contains(".."))
             throw new IllegalArgumentException();
         return path.substring(1);
     }
@@ -35,6 +40,7 @@ final class LocalAssets {
             String file = path(uri);
             String ext = file.substring(file.lastIndexOf('.') + 1);
             String type = "js".equals(ext) ? "application/javascript" : MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext);
+            if ("svg".equals(ext)) type = "image/svg+xml";
             if (type == null) type = "application/octet-stream";
             if (!"mp4".equals(ext))
                 return new WebResourceResponse(type, null, 200, "OK", headers, assets.open(file));

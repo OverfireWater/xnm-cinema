@@ -1,8 +1,18 @@
-#!/bin/bash
+#!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")"
+version=2.4.1
+out="$PWD/release/v${version}-adfree"
+mkdir -p release
+stage=$(mktemp -d "$PWD/release/.stage-XXXXXXXX")
+trap 'rm -rf -- "$stage"' EXIT
 bash build.sh
-bash mobile/build.sh
-rm -f release/xnm-sync.zip
-zip -q release/xnm-sync.zip sync/server.mjs sync/catalog.json sync/README.md
-(cd release && sha256sum xnm-mobile.apk xnm-web.zip xnm-win-x64.exe xnm-sync.zip > SHA256SUMS && sha256sum -c SHA256SUMS)
+mv "release/qingju_${version}_windows_x64_setup.exe" "$stage/"
+QINGJU_APK="$stage/qingju_${version}_android_adfree.apk" bash mobile/build.sh
+QINGJU_VERSION="$version-1" QINGJU_OUT="$stage/linux" bash packaging/linux/build.sh
+mv "$stage/linux/qingju_${version}-1_amd64.deb" "$stage/"
+rm -r "$stage/linux"
+python3 verify-release.py "$stage"
+mkdir -p "$out"
+for file in "$stage"/*; do mv "$file" "$out/"; done
+printf 'Release: %s\n' "$out"

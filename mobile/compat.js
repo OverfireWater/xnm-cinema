@@ -44,6 +44,18 @@
         .media-skin video {width:100%; height:100%; display:block; object-fit:contain}
         .media-skin > :not(video) {display:none!important}
         @supports not (aspect-ratio:1) {
+          .poster-img {height:0;padding-top:133.333%}
+          .poster-img img {position:absolute;top:0;left:0}
+          .poster-img .ph,.listcard-pic .ph {top:0;left:0;right:0;bottom:0}
+          .xnm-icp {left:var(--sidebar-width,0px);right:0;bottom:var(--bottom-nav)}
+          @media (max-width:1023px) {
+            .detail-media {height:56.25vw}
+            .detail-media .xp,.detail-resolving,.detail-play {top:0;right:0;bottom:0;left:0;width:100%;height:100%}
+            .detail-tab + .detail-tab {margin-left:16px}
+            .xnm-cat + .xnm-cat {margin-left:20px}
+            .xnm-head-row > * + * {margin-left:10px}
+            .xnm-searchbtn > * {margin-right:8px}
+          }
           .ant-layout-header .ant-input-affix-wrapper {margin-top:12px}
           .ant-space-horizontal > .ant-space-item + .ant-space-item {margin-left:6px}
           .ant-flex-vertical > * + * {margin-top:8px!important}

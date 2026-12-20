@@ -4,7 +4,7 @@ set -euo pipefail
 umask 022
 root=$(cd "$(dirname "$0")/../.." && pwd)
 cd "$root"
-version=${QINGJU_VERSION:-2.4.0-1}
+version=${QINGJU_VERSION:-2.4.1-1}
 [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+-[0-9]+$ ]] || { echo 'Expected major.minor.patch-revision' >&2; exit 2; }
 [[ $(dpkg --print-architecture) == amd64 ]] || { echo 'Only amd64 is supported' >&2; exit 1; }
 export SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH:-$(git log -1 --format=%ct)}
