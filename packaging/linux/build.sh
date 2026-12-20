@@ -4,13 +4,16 @@ set -euo pipefail
 umask 022
 root=$(cd "$(dirname "$0")/../.." && pwd)
 cd "$root"
-version=${QINGJU_VERSION:-2.4.1-1}
+version=${QINGJU_VERSION:-$(tr -d '\r\n' < version.txt)-1}
 [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+-[0-9]+$ ]] || { echo 'Expected major.minor.patch-revision' >&2; exit 2; }
 [[ $(dpkg --print-architecture) == amd64 ]] || { echo 'Only amd64 is supported' >&2; exit 1; }
 export SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH:-$(git log -1 --format=%ct)}
 out=${QINGJU_OUT:-$root/release/linux/ubuntu-24.04/amd64/$version}
+out=$(realpath -m "$out")
+if [[ -n ${QINGJU_TEST_PUBLIC_KEY:-} ]]; then
+    [[ -n ${QINGJU_OUT:-} && $out != "$root/release" && $out != "$root/release/"* && $QINGJU_TEST_PUBLIC_KEY =~ ^[A-Za-z0-9+/]{43}=$ ]] || { echo 'Use an isolated QINGJU_OUT and a base64 test key' >&2; exit 2; }
+fi
 mkdir -p "$out"
-out=$(realpath "$out")
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 pkg=$work/pkg
@@ -21,14 +24,28 @@ base=packaging/linux
 id=top.gzykzy.QingJu
 name=qingju_${version}_amd64.deb
 mkdir -p "$pkg/DEBIAN" "$appdir" "$www" "$doc"
-VITE_QINGJU_DEB_VERSION=$version npm --prefix app run build -- --outDir "$work/web"
+VITE_QINGJU_PLATFORM=linux VITE_QINGJU_DEB_VERSION=$version npm --prefix app run build -- --outDir "$work/web"
 # Keep local branding and artwork. Stream the two example MP4s and catalog posters on demand.
 cp -R "$work/web/assets" "$www/"
 install -m644 "$work/web/"{index.html,avatar.svg,logo.png} "$www/"
 mkdir "$www/media" "$www/posters"
 install -m644 "$work/web/media/"{*.jpg,qingju.svg} "$www/media/"
 install -m644 "$work/web/posters/xianni.webp" "$www/posters/"
-(cd desktop && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -buildvcs=false -ldflags='-s -w' -o "$appdir/qingju-server" ./cmd/qingju)
+(
+    cd desktop
+    export CGO_ENABLED=0 GOOS=linux GOARCH=amd64
+    flags=(-trimpath -buildvcs=false)
+    ld='-s -w'
+    if [[ -n ${QINGJU_TEST_PUBLIC_KEY:-} ]]; then
+        flags+=(-tags=qingju_testkey)
+        ld+=" -X xnm/desktop/internal/update.testPublicKey=$QINGJU_TEST_PUBLIC_KEY"
+    fi
+    go build "${flags[@]}" -ldflags="$ld -X main.version=$version" -o "$appdir/qingju-server" ./cmd/qingju
+    go build "${flags[@]}" -ldflags="$ld" -o "$appdir/qingju-update" ./cmd/linuxupdate
+)
+install -Dm644 "$base/$id.policy" "$pkg/usr/share/polkit-1/actions/$id.policy"
+sed "s/@VERSION@/$version/g" "$base/preinst" > "$pkg/DEBIAN/preinst"
+chmod 755 "$pkg/DEBIAN/preinst"
 install -Dm755 "$base/qingju" "$pkg/usr/bin/qingju"
 install -m644 desktop/linux/window.js "$appdir/window.js"
 install -Dm644 "$base/$id.desktop" "$pkg/usr/share/applications/$id.desktop"

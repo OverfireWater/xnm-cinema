@@ -8,7 +8,7 @@ const browser = await chromium.launch({
   channel: "chrome",
   args: ["--autoplay-policy=no-user-gesture-required"],
 });
-const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+const page = await browser.newPage({ hasTouch: true, viewport: { width: 390, height: 844 } });
 const errors = [];
 page.on("pageerror", (e) => errors.push(String(e)));
 page.on("console", (m) => {
@@ -110,7 +110,7 @@ await page.waitForFunction(
 check("内嵌播放器播放中", true);
 await page.waitForTimeout(4200); // 控制层自动隐藏后
 check("控制层自动隐藏", (await page.locator(".xp-ctrl").count()) === 0);
-await page.locator(".detail-media .xp").click({ position: { x: 20, y: 20 } });
+await page.locator(".detail-media .xp").tap({ position: { x: 20, y: 20 } });
 await page.waitForTimeout(250);
 check("点击唤出控制层", (await page.locator(".xp-ctrl").count()) === 1);
 check(

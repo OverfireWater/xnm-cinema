@@ -1,0 +1,12 @@
+#!/bin/sh
+# Save the outgoing executable identity before dpkg replaces it. Only a live
+# updater running this inode can request one recovery of this exact upgrade.
+set -eu
+umask 077
+dir=/run/qingju-update
+mkdir -p -m 0700 "$dir"
+rm -f "$dir/upgrade"
+worker=/usr/lib/qingju/qingju-update
+if [ "$1" = upgrade ] && [ -x "$worker" ] && dpkg --compare-versions "$2" lt '@VERSION@'; then
+    printf '%s %s %s %s\n' "$2" '@VERSION@' "$(stat -Lc '%d:%i' "$worker")" "$(date +%s)" > "$dir/upgrade"
+fi

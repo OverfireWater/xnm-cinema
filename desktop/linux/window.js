@@ -43,6 +43,14 @@ function styleTitleBar(window, header) {
         const ink = dark ? '#e6eefb' : '#536581';
         // Keep the lower edge entirely solid, including when the window loses focus.
         provider.load_from_string(`
+            /* On non-composited desktops solid-csd adds 4px padding and a 1px border. */
+            window.qingju-fullscreen, window.qingju-fullscreen:backdrop {
+                padding: 0;
+                margin: 0;
+                border: none;
+                border-radius: 0;
+                box-shadow: none;
+            }
             headerbar.qingju-title, headerbar.qingju-title:backdrop {
                 min-height: 42px;
                 padding: 0 6px;
@@ -109,7 +117,7 @@ function start(window) {
         proc?.get_stdin_pipe().close(null);
         return false;
     });
-    function load() {
+    function load(updateBridge) {
         const session = WebKit.NetworkSession.new(
             GLib.build_filenamev([GLib.get_user_data_dir(), 'qingju', 'webkit']),
             GLib.build_filenamev([GLib.get_user_cache_dir(), 'qingju', 'webkit']));
@@ -117,6 +125,8 @@ function start(window) {
         const policies = new WebKit.WebsitePolicies({autoplay: WebKit.AutoplayPolicy.ALLOW});
         view = new WebKit.WebView({network_session: session, website_policies: policies});
         const content = view.get_user_content_manager();
+        content.add_script(new WebKit.UserScript(updateBridge, WebKit.UserContentInjectedFrames.TOP_FRAME,
+            WebKit.UserScriptInjectionTime.START, null, null));
         content.register_script_message_handler('titleColor', null);
         content.connect('script-message-received::titleColor', (_, value) => {
             if (view.get_uri()?.startsWith(`${ORIGIN}/`)) applyTitleColor(value.to_string());
@@ -163,8 +173,19 @@ function start(window) {
             }
             return true;
         });
-        view.connect('enter-fullscreen', () => { header.visible = false; window.fullscreen(); return false; });
-        view.connect('leave-fullscreen', () => { header.visible = true; window.unfullscreen(); return false; });
+        // GTK's client-side resize border can remain when only the header is hidden.
+        view.connect('enter-fullscreen', () => {
+            header.visible = false;
+            window.add_css_class('qingju-fullscreen');
+            window.fullscreen();
+            return false;
+        });
+        view.connect('leave-fullscreen', () => {
+            window.unfullscreen();
+            window.remove_css_class('qingju-fullscreen');
+            header.visible = true;
+            return false;
+        });
         view.connect('web-process-terminated', () => fail('页面进程意外退出，请重新启动青橘放映室。'));
         view.connect('load-failed', (_, event, uri) => {
             if (uri === `${ORIGIN}/`) fail('本地页面加载失败，请检查安装文件或重新安装。');
@@ -188,7 +209,14 @@ function start(window) {
                 if (line === 'PORT_BUSY') return fail('本地端口 38157 已占用。请关闭占用该端口的程序后重试。');
                 if (line !== ORIGIN) return fail('本地服务启动失败，请检查安装文件。');
                 proc.wait_async(null, () => fail('本地服务已停止，请重新启动青橘放映室。'));
-                load();
+                const [bootstrap] = stream.read_line_utf8(null);
+                if (!bootstrap) return fail('桌面更新模块初始化失败。');
+                load(new TextDecoder().decode(GLib.base64_decode(bootstrap)));
+                stream.read_line_async(GLib.PRIORITY_DEFAULT, null, (pipe, result) => {
+                    if (quitting) return;
+                    const [command] = pipe.read_line_finish_utf8(result);
+                    if (command === 'QUIT_FOR_UPDATE') window.close();
+                });
             } catch (error) { console.error(error.message); fail('窗口初始化失败，请检查 WebKitGTK 和用户目录。'); }
         });
     } catch (error) { console.error(error.message); fail('未找到本地服务，请重新安装青橘放映室。'); }

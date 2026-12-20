@@ -374,11 +374,10 @@ check("右侧线路切换", lineCount > 0, `${lineCount} 条线路`);
 await page.locator(".pc-media .detail-play").click();
 await page.waitForFunction(() => document.querySelector(".pc-media .xp video"), { timeout: 90000 });
 check("左侧窗口内播放", (await page.locator(".pc-media .xp video").count()) === 1);
-await page.waitForTimeout(4200);
-if (!(await page.locator(".xp-ctrl").count())) {
-  await page.locator(".pc-media .xp").click({ position: { x: 20, y: 20 } });
-  await page.waitForTimeout(300);
-}
+await page.mouse.move(8, 10);
+await page.locator(".pc-media .xp-ctrl").waitFor({state: "hidden"});
+await page.locator(".pc-media .xp").hover({position: {x: 80, y: 90}});
+await page.locator(".pc-media .xp-ctrl").waitFor();
 const chips = await page.locator(".xp-chip").allInnerTexts();
 check("播放器倍速/放大/画中画", chips.includes("倍速") && chips.includes("放大") && chips.includes("画中画"), chips.join(","));
 check("播放器全屏", (await page.locator('.xp-btn[aria-label="全屏"]').count()) === 1);

@@ -23,7 +23,11 @@ function usePc() {
   );
   React.useEffect(() => {
     const mq = window.matchMedia("(min-width: 1024px)");
-    const on = (e) => setPc(e.matches);
+    // A fullscreen resize may cross the desktop breakpoint. Replacing the
+    // media subtree would remove the fullscreen element and stop playback.
+    const on = (e) => {
+      if (!document.fullscreenElement && !document.webkitFullscreenElement) setPc(e.matches);
+    };
     mq.addEventListener("change", on);
     return () => mq.removeEventListener("change", on);
   }, []);

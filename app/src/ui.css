@@ -105,7 +105,8 @@ body {
 :root[data-desktop-shell="windows"] :is(.has-search-header .search-top, .pc-tabs) {
   top: calc(var(--caption-h) + var(--search-height, 0px));
 }
-:root[data-desktop-shell="windows"] .xp.is-zoom { top: var(--caption-h); }
+:root[data-desktop-shell="windows"] .xp.is-zoom:not(.is-full) { top: var(--caption-h); }
+:root[data-player-fullscreen] #qingju-caption { display: none; }
 @media (min-width: 1024px) {
   :root[data-desktop-shell="windows"] .xnm-main {
     min-height: calc(100vh - var(--caption-h) - var(--search-height, 0px) - var(--bottom-space) - 20px);
@@ -1356,8 +1357,13 @@ body {
   object-fit: contain;
   background: #000;
 }
-.xp.is-full {
+.xp.is-full, .xp:fullscreen {
   position: fixed;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
   inset: 0;
   z-index: 200;
   aspect-ratio: auto;
@@ -1376,6 +1382,19 @@ body {
 }
 .xp-overlay .xp video {
   object-fit: contain;
+}
+.xp.is-full:not(.show) { cursor: none; }
+.xp-notice {
+  position: absolute;
+  z-index: 6;
+  top: 20%;
+  left: 50%;
+  transform: translateX(-50%);
+  color: white;
+  padding: 8px 16px;
+  border-radius: 8px;
+  background: #111d;
+  pointer-events: none;
 }
 .xp-ctrl {
   position: absolute;

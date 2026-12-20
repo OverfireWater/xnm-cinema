@@ -2,7 +2,7 @@ samples/
 tools/
 node_modules/
 dist/
-release/
+/release/
 desktop/www/
 *.jks
 

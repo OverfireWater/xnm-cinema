@@ -5,7 +5,7 @@ Section: video
 Priority: optional
 Maintainer: QingJu contributors <noreply@gzykzy.top>
 Installed-Size: @SIZE@
-Depends: gjs (>= 1.80), gir1.2-gtk-4.0, gir1.2-webkit-6.0, gstreamer1.0-plugins-base, gstreamer1.0-plugins-good, gstreamer1.0-plugins-bad, gstreamer1.0-libav, gstreamer1.0-pipewire | gstreamer1.0-pulseaudio | gstreamer1.0-alsa, ca-certificates, xdg-utils, zstd
+Depends: gjs (>= 1.80), gir1.2-gtk-4.0, gir1.2-webkit-6.0, gstreamer1.0-plugins-base, gstreamer1.0-plugins-good, gstreamer1.0-plugins-bad, gstreamer1.0-libav, gstreamer1.0-pipewire | gstreamer1.0-pulseaudio | gstreamer1.0-alsa, ca-certificates, xdg-utils, zstd, packagekit, polkitd, pkexec, zenity
 Description: 青橘放映室 — Ubuntu 24.04 桌面视频客户端
  使用 GTK 4 和 WebKitGTK 播放视频，支持搜索、选集、历史记录与收藏。
  适用于 Ubuntu 24.04 amd64，在线片库和视频播放需要网络连接。

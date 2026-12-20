@@ -1,12 +1,12 @@
 # Android WebView 宿主
 
-在项目根目录先执行 `npm --prefix app run build`，再执行 `bash mobile/build.sh`。脚本读取现有 `app/dist`、`app/node_modules/.bin/esbuild`、`tools/build.zip`、`tools/local.jks` 和 `tools/pass`。需要 JDK 17 或 21、Linux x86_64、Python 3、curl、zip 和 unzip。首次构建下载 Google platform-35_r02，校验 android.jar 的 SHA-256。所有构建中间文件均在 mobile/.build。产物为 `release/qingju_2.4.1_android_adfree.apk`，包名 `org.xnm.cinema`，最低 API 26，目标 API 35。请保留签名密钥以供更新。
+在项目根目录先执行 `npm --prefix app run build`，再执行 `bash mobile/build.sh`。脚本读取现有 `app/dist`、`app/node_modules/.bin/esbuild`、`tools/build.zip`、`tools/local.jks` 和 `tools/pass`。需要 JDK 17 或 21、Linux x86_64、Python 3、curl、zip 和 unzip。首次构建下载 Google platform-35_r02，校验 android.jar 的 SHA-256。所有构建中间文件均在 mobile/.build。产物为 `release/qingju_2.4.2_android_adfree.apk`，包名 `org.xnm.cinema`，最低 API 26，目标 API 35。请保留签名密钥以供更新。
 
 ```sh
 # AVD 未启动时，从 xnm 根目录运行一次。原脚本会重写 emulator.log 和 network.pcap。
 bash tools/start.sh
 # 等待 Android 启动完成后执行
-tools/sdk/platform-tools/adb -s emulator-5574 install -r release/qingju_2.4.1_android_adfree.apk
+tools/sdk/platform-tools/adb -s emulator-5574 install -r release/qingju_2.4.2_android_adfree.apk
 tools/sdk/platform-tools/adb -s emulator-5574 shell am start -W -n org.xnm.cinema/.MainActivity
 ```
 

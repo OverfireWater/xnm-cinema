@@ -74,6 +74,7 @@ func configureCaption(win webview.WebView, origin string) {
 	}
 	key := hex.EncodeToString(nonce[:])
 	installed := false
+	var screen windowFullscreen
 	resizeFrame := func() {
 		const frameChanged = 0x0020 | 0x0001 | 0x0002 | 0x0004 | 0x0010
 		setWindowPos.Call(hwnd, 0, 0, 0, 0, 0, frameChanged)
@@ -97,7 +98,18 @@ func configureCaption(win webview.WebView, origin string) {
 				resizeFrame()
 			}
 			return true
+		case "enter-fullscreen":
+			if !installed || !screen.set(hwnd, true) {
+				return false
+			}
+			setDWM(33, 1) // DWMWCP_DONOTROUND
+		case "leave-fullscreen":
+			if !screen.set(hwnd, false) {
+				return false
+			}
+			setDWM(33, 2)
 		case "detach":
+			screen.set(hwnd, false)
 			if installed {
 				removeSubclass.Call(hwnd, proc, 1)
 				installed = false

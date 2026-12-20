@@ -77,7 +77,23 @@ function mountCaption(key) {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(updateWindow);
     });
-    window.addEventListener('pagehide', () => command('detach'));
+    // A requestFullscreen() in WebView2 changes the DOM, not the host window.
+    // Follow browser exits too (Esc, removal of the player, navigation).
+    async function syncFullscreen() {
+      const target = document.fullscreenElement;
+      const active = !!target?.matches('.xp');
+      root.toggleAttribute('data-player-fullscreen', active);
+      const ok = await command(active ? 'enter-fullscreen' : 'leave-fullscreen').catch(() => false);
+      if (!ok && active && document.fullscreenElement === target) {
+        await document.exitFullscreen().catch(() => {});
+      }
+    }
+    document.addEventListener('fullscreenchange', syncFullscreen);
+    if (document.fullscreenElement) syncFullscreen();
+    window.addEventListener('pagehide', () => {
+      root.removeAttribute('data-player-fullscreen');
+      command('detach');
+    });
     window.addEventListener('pageshow', e => { if (e.persisted) command('attach').then(updateWindow); });
     updateWindow();
   }, {once: true});

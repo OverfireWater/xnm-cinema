@@ -1,0 +1,43 @@
+.xnm-side-version b.update-activity {
+  color: #177a37;
+  font-weight: 600;
+}
+.desktop-update {
+  max-height: calc(100vh - 136px);
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  padding-inline: 1px;
+}
+.desktop-update .update-notes {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #f6f8f7;
+}
+.desktop-update .update-notes div {
+  white-space: pre-wrap;
+  max-height: 9em;
+  overflow-y: auto;
+  margin-top: 4px;
+  color: #515a55;
+  line-height: 1.7;
+  font-size: 14px;
+}
+.desktop-update .update-transfer,
+.desktop-update .update-auto,
+.desktop-update .update-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 14px;
+}
+.desktop-update .update-transfer {
+  font-size: 13px;
+  color: #636c67;
+  font-variant-numeric: tabular-nums;
+}
+.desktop-update .update-actions {
+  margin-top: 6px;
+  justify-content: flex-end;
+}

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<policyconfig>
+  <vendor>青橘放映室</vendor>
+  <action id="top.gzykzy.QingJu.restore">
+    <description>恢复本次升级前的青橘放映室</description>
+    <message>青橘放映室更新失败，需要管理员授权以恢复本次升级前的已签名版本。</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/qingju/qingju-update</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">--restore</annotate>
+  </action>
+</policyconfig>

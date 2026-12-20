@@ -6,49 +6,55 @@
 
 青橘放映室的影视聚合 Web 客户端：无广告、免登录，PC 与移动端自适应。搜索、分类、详情、线路切换、播放与评论浏览全部在浏览器内完成。
 
-![version v2.4.1-adfree](docs/version-2.4.1.png)
+[![license MIT](https://img.shields.io/github/license/OverfireWater/xnm-cinema?color=007ec6)](LICENSE) [![release](https://img.shields.io/github/v/release/OverfireWater/xnm-cinema?color=4c1&label=release)](https://github.com/OverfireWater/xnm-cinema/releases/latest) [![downloads](https://img.shields.io/github/downloads/OverfireWater/xnm-cinema/total?color=fe7d37&label=downloads)](https://github.com/OverfireWater/xnm-cinema/releases) [![GitHub stars](https://img.shields.io/github/stars/OverfireWater/xnm-cinema?label=GitHub%20stars&style=flat&color=007ec6)](https://github.com/OverfireWater/xnm-cinema/stargazers) [![Gitee Stars](https://gitee.com/kz_y/xnm-cinema/badge/star.svg?theme=dark)](https://gitee.com/kz_y/xnm-cinema/stargazers)
 
-[Gitee 发行页](https://gitee.com/kz_y/xnm-cinema/releases/tag/v2.4.1-adfree) · [GitHub 发行页](https://github.com/OverfireWater/xnm-cinema/releases/tag/v2.4.1-adfree) · [MIT 许可](LICENSE)
+[Gitee 发行页](https://gitee.com/kz_y/xnm-cinema/releases/tag/v2.4.2-adfree) · [GitHub 发行页](https://github.com/OverfireWater/xnm-cinema/releases/tag/v2.4.2-adfree) · [MIT 许可](LICENSE)
 
 </div>
 
 ## 下载安装
 
-`v2.4.1-adfree` 提供三个完整安装包。两个仓库均为私有仓库，请先登录有访问权限的账号。青橘放映室本身免登录。
+`v2.4.2-adfree` 提供三个完整安装包。GitHub 与 Gitee 均可公开访问。上方下载量统计 GitHub Release 附件，星标按平台分别统计。
 
 | 平台 | 版本 | Gitee | GitHub |
 | --- | --- | --- | --- |
-| Ubuntu 24.04 amd64 | 2.4.1-1 | [下载 DEB](https://gitee.com/kz_y/xnm-cinema/releases/download/v2.4.1-adfree/qingju_2.4.1-1_amd64.deb) | [下载 DEB](https://github.com/OverfireWater/xnm-cinema/releases/download/v2.4.1-adfree/qingju_2.4.1-1_amd64.deb) |
-| Windows x64 | 2.4.1 | [下载安装程序](https://gitee.com/kz_y/xnm-cinema/releases/download/v2.4.1-adfree/qingju_2.4.1_windows_x64_setup.exe) | [下载安装程序](https://github.com/OverfireWater/xnm-cinema/releases/download/v2.4.1-adfree/qingju_2.4.1_windows_x64_setup.exe) |
-| Android 8.0 及以上 | 2.4.1 无广告版 | [下载 APK](https://gitee.com/kz_y/xnm-cinema/releases/download/v2.4.1-adfree/qingju_2.4.1_android_adfree.apk) | [下载 APK](https://github.com/OverfireWater/xnm-cinema/releases/download/v2.4.1-adfree/qingju_2.4.1_android_adfree.apk) |
+| Ubuntu 24.04 amd64 | 2.4.2-1 | [下载 DEB](https://gitee.com/kz_y/xnm-cinema/releases/download/v2.4.2-adfree/qingju_2.4.2-1_amd64.deb) | [下载 DEB](https://github.com/OverfireWater/xnm-cinema/releases/download/v2.4.2-adfree/qingju_2.4.2-1_amd64.deb) |
+| Windows x64 | 2.4.2 | [下载安装程序](https://gitee.com/kz_y/xnm-cinema/releases/download/v2.4.2-adfree/qingju_2.4.2_windows_x64_setup.exe) | [下载安装程序](https://github.com/OverfireWater/xnm-cinema/releases/download/v2.4.2-adfree/qingju_2.4.2_windows_x64_setup.exe) |
+| Android 8.0 及以上 | 2.4.2 无广告版 | [下载 APK](https://gitee.com/kz_y/xnm-cinema/releases/download/v2.4.2-adfree/qingju_2.4.2_android_adfree.apk) | [下载 APK](https://github.com/OverfireWater/xnm-cinema/releases/download/v2.4.2-adfree/qingju_2.4.2_android_adfree.apk) |
 
-发行页列出了每个文件的 SHA-256。安装前请核对摘要，更新时先退出旧版。
+发行页列出了三个安装包的 SHA-256，安装前可核对摘要。查看 [2.4.2 更新日志](CHANGELOG.md)。
 
-- **Ubuntu** 在下载目录执行 `sudo apt install ./qingju_2.4.1-1_amd64.deb`。APT 会从系统软件源安装所需依赖，详见 [Linux 安装说明](packaging/linux/README.md)。
-- **Windows** 运行安装向导，在开始菜单打开「青橘放映室」。应用依赖 Microsoft Edge WebView2 运行时。本版安装程序未签名，已检查安装包及内置的 x64 程序，尚未在 Windows 实机验收。
-- **Android** 打开 APK 并按系统提示安装。包名为 `org.xnm.cinema`，建议更新系统 WebView。已在 Android 11 模拟器上验证安装和启动。
+- **Ubuntu** 在下载目录执行 `sudo apt install ./qingju_2.4.2-1_amd64.deb`。APT 会从系统软件源安装所需依赖，详见 [Linux 安装说明](packaging/linux/README.md)。
+- **Windows** 在安装向导中选择目录。若缺少 WebView2，向导会联网安装。通过桌面或开始菜单启动，可从开始菜单或系统应用管理卸载。更新清单使用项目独立签名，安装程序未使用 Windows Authenticode 证书。
+- **Android** 打开 APK 并按系统提示安装。包名为 `org.xnm.cinema`，建议更新系统 WebView。Android 用户可从上表下载新版进行覆盖安装。
+
+## 桌面一键更新
+
+从 2.4.2 开始，Windows 和 Ubuntu 客户端默认在启动时检查新版。点击左下角「版本更新」可手动检查或关闭启动检查。确认版本、更新内容和包大小后，点击「下载并安装」。下载时可查看进度、速度和剩余大小，支持后台下载与取消。安装时应用会退出并自动重启，请先保存正在进行的工作。
+
+桌面端从 GitHub 正式发行标签读取版本文件、更新日志和 Ed25519 签名清单，Gitee 为备用来源。安装前会核对签名和完整包 SHA-256。Windows 沿用原安装路径。Ubuntu 会先准备旧版恢复包，安装和必要的回退需按系统提示授权。更新不清除收藏、观看历史、搜索记录或设置。2.4.1 及之前的用户需要先手动安装本版。
 
 ## 界面预览
 
-以下截图来自 2.4.1 的实际界面。在线片库、海报和线路会随数据源变化。
+以下截图来自 2.4.2 的实际界面。在线片库、海报和线路会随数据源变化。
 
 ### 桌面首页
 
 顶部搜索栏支持搜索建议和历史记录，左侧可以切换分类、查看排行榜或进入「我的」。
 
-![桌面首页的侧栏、搜索框和两排影视海报](docs/pc-home-2.4.1.jpg)
+![桌面首页的侧栏、搜索框和两排影视海报](docs/pc-home-2.4.2.jpg)
 
 ### 桌面详情
 
 点击封面播放，在右侧切换线路或查看作品信息。向下滚动即可选集、浏览评论。
 
-![仙逆详情页的播放封面、线路、作品信息和选集](docs/pc-detail-2.4.1.jpg)
+![仙逆详情页的播放封面、线路、作品信息和选集](docs/pc-detail-2.4.2.jpg)
 
 ### 移动端首页
 
 手机使用顶部横向分类和底部导航。收藏、搜索记录和观看进度保存在当前设备，可在「我的」中查看观看历史。
 
-![移动端首页的搜索、分类、三列海报和底部导航](docs/mobile-home-2.4.1.jpg)
+![移动端首页的搜索、分类、三列海报和底部导航](docs/mobile-home-2.4.2.jpg)
 
 ## 开发与构建
 
@@ -70,13 +76,17 @@ bash package-all.sh
 python3 verify-release.py
 ```
 
-构建产物位于 `release/v2.4.1-adfree/`。保留开发服务运行，在另一终端使用本机 Chrome 执行界面验收。
+构建产物位于 `release/v2.4.2-adfree/`。保留开发服务运行，在另一终端使用本机 Chrome 执行界面验收。
 
 ```bash
 node app/public-test.mjs
 node app/pc-test.mjs
 node app/caption-test.mjs
+node app/player-test.mjs
+node app/update-test.mjs
 ```
+
+详见 [桌面更新与发版验证](packaging/UPDATES.md)。
 
 ## 许可与素材
 

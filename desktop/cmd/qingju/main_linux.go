@@ -3,6 +3,7 @@ package main
 
 import (
 	"context"
+	"encoding/base64"
 	"errors"
 	"fmt"
 	"io"
@@ -16,7 +17,11 @@ import (
 	"regexp"
 	"strings"
 	"time"
+	"xnm/desktop/internal/desktopupdate"
+	"xnm/desktop/internal/linuxupdate"
 )
+
+var version string
 
 const address = "127.0.0.1:38157"
 const origin = "http://" + address
@@ -86,7 +91,12 @@ func run() error {
 		fmt.Println("PORT_BUSY")
 		return err
 	}
-	server := &http.Server{Handler: handler(www, remote), ReadHeaderTimeout: 5 * time.Second, IdleTimeout: 60 * time.Second}
+	updates, err := desktopupdate.New(desktopupdate.Host{Platform: "linux", Version: version, Ready: linuxupdate.Ready, Result: linuxupdate.Status, Launch: linuxupdate.Launch, Quit: func() { fmt.Println("QUIT_FOR_UPDATE") }})
+	if err != nil {
+		return err
+	}
+	routes, script := updates.Bridge(address, handler(www, remote))
+	server := &http.Server{Handler: routes, ReadHeaderTimeout: 5 * time.Second, IdleTimeout: 60 * time.Second}
 	ended := make(chan error, 1)
 	go func() { ended <- server.Serve(listener) }()
 	closed := make(chan struct{})
@@ -95,6 +105,7 @@ func run() error {
 		close(closed)
 	}()
 	fmt.Println(origin)
+	fmt.Println(base64.StdEncoding.EncodeToString([]byte(script)))
 	select {
 	case <-closed:
 		ctx, cancel := context.WithTimeout(context.Background(), time.Second)

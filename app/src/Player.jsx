@@ -34,8 +34,6 @@ export default function Player({
   onIndex,
   lines = [],
   lineName = "",
-  fullscreen,
-  setFullscreen,
 }) {
   const {
     video,
@@ -60,19 +58,65 @@ export default function Player({
   const [duration, setDuration] = useState(0);
   const [volume, setVolume] = useState(1);
   const [muted, setMuted] = useState(false);
+  const [fullscreen, setFullscreen] = useState(false);
+  const [fullError, setFullError] = useState(false);
+  const [hover, setHover] = useState(false);
+  const [dragging, setDragging] = useState(false);
   const hide = useRef(null);
+  const pendingHover = useRef(null);
   const box = useRef(null);
   const barRef = useRef(null);
 
   useEffect(() => onIndex?.(index), [index, onIndex]);
 
-  /* 控制层自动隐藏 */
+  // Stay visible over the embedded player. In fullscreen, hide after idle
+  // unless the pointer is on a control, a menu is open or a slider is held.
+  const pinned = hover || dragging || locked || menu || seek !== null;
   useEffect(() => {
-    if (!ctrl || locked || menu) return;
-    clearTimeout(hide.current);
-    hide.current = setTimeout(() => setCtrl(false), 3500);
+    if (ctrl && !pinned) hide.current = setTimeout(() => setCtrl(false), 3500);
     return () => clearTimeout(hide.current);
-  }, [ctrl, locked, menu]);
+  }, [ctrl, pinned]);
+
+  // Delay mounting controls for one short interval so a click intended to
+  // reveal them cannot accidentally hit the newly mounted back button.
+  function cancelReveal() {
+    clearTimeout(pendingHover.current);
+    pendingHover.current = null;
+  }
+  useEffect(() => cancelReveal, []);
+
+  function reveal(e) {
+    if (e.pointerType !== "mouse") return;
+    const pin = !fullscreen || !!e.target.closest(".xp-top,.xp-bottom,button,.xp-panel");
+    setHover(pin);
+    if (!ctrl && !pendingHover.current) {
+      pendingHover.current = setTimeout(() => {
+        pendingHover.current = null;
+        setCtrl(true);
+      }, 100);
+    }
+    clearTimeout(hide.current);
+    if (ctrl && !pin && !pinned) hide.current = setTimeout(() => setCtrl(false), 3500);
+  }
+
+  function leave(e) {
+    if (e.pointerType !== "mouse") return;
+    cancelReveal();
+    setHover(false);
+    clearTimeout(hide.current);
+    if (!menu && !dragging && seek === null) setCtrl(false);
+  }
+
+  useEffect(() => {
+    if (!dragging) return;
+    const done = () => setDragging(false);
+    window.addEventListener("pointerup", done);
+    window.addEventListener("pointercancel", done);
+    return () => {
+      window.removeEventListener("pointerup", done);
+      window.removeEventListener("pointercancel", done);
+    };
+  }, [dragging]);
 
   useEffect(() => {
     if (!video) return;
@@ -96,17 +140,36 @@ export default function Player({
   }, [video]);
 
   useEffect(() => {
-    const f = () => setFullscreen(!!document.fullscreenElement);
-    document.addEventListener("fullscreenchange", f);
-    return () => document.removeEventListener("fullscreenchange", f);
-  }, [setFullscreen]);
+    const el = box.current;
+    const sync = () => {
+      const active = (document.fullscreenElement || document.webkitFullscreenElement) === el;
+      setFullscreen(active);
+      setFullError(false);
+      setZoom(false);
+      setCtrl(true);
+      setHover(false);
+      if (active) el.focus({ preventScroll: true });
+    };
+    const escape = (e) => {
+      if (e.key !== "Escape") return;
+      if ((document.fullscreenElement || document.webkitFullscreenElement) === el) toggleFull();
+      else setZoom(false);
+    };
+    document.addEventListener("fullscreenchange", sync);
+    document.addEventListener("webkitfullscreenchange", sync);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("fullscreenchange", sync);
+      document.removeEventListener("webkitfullscreenchange", sync);
+      document.removeEventListener("keydown", escape);
+    };
+  }, []);
 
   useEffect(() => {
-    if (!zoom) return;
-    const f = (e) => e.key === "Escape" && setZoom(false);
-    document.addEventListener("keydown", f);
-    return () => document.removeEventListener("keydown", f);
-  }, [zoom]);
+    if (!fullError) return;
+    const id = setTimeout(() => setFullError(false), 3000);
+    return () => clearTimeout(id);
+  }, [fullError]);
 
   async function togglePip() {
     try {
@@ -121,11 +184,19 @@ export default function Player({
     }
   }
 
-  function toggleFull() {
+  async function toggleFull() {
     const el = box.current;
     if (!el) return;
-    if (document.fullscreenElement) document.exitFullscreen?.();
-    else el.requestFullscreen?.().catch(() => {});
+    const active = document.fullscreenElement || document.webkitFullscreenElement;
+    try {
+      if (active === el) {
+        await (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+      } else {
+        await (el.requestFullscreen || el.webkitRequestFullscreen).call(el);
+      }
+    } catch {
+      setFullError(true);
+    }
   }
 
   function togglePlay() {
@@ -145,6 +216,12 @@ export default function Player({
   }
 
   function onPlayerKey(e) {
+    if (e.ctrlKey || e.altKey || e.metaKey || e.isComposing) return;
+    if (e.key === "f" || e.key === "F") {
+      e.preventDefault();
+      if (!e.repeat) toggleFull();
+      return;
+    }
     const tag = e.target?.tagName;
     if (["INPUT", "BUTTON", "TEXTAREA", "SELECT", "A"].includes(tag)) return;
     if (e.key === " " || e.key === "k") {
@@ -162,9 +239,6 @@ export default function Player({
     } else if (e.key === "ArrowDown") {
       e.preventDefault();
       if (video) video.volume = Math.max(0, video.volume - 0.05);
-    } else if (e.key === "f" || e.key === "F") {
-      e.preventDefault();
-      toggleFull();
     } else if (e.key === "m" || e.key === "M") {
       e.preventDefault();
       toggleMute();
@@ -196,6 +270,11 @@ export default function Player({
       role="region"
       aria-label={`播放器：${item.title}`}
       onKeyDown={onPlayerKey}
+      onPointerDownCapture={cancelReveal}
+      onPointerEnter={reveal}
+      onPointerMove={reveal}
+      onPointerLeave={leave}
+      onFocus={(e) => { if (e.target.matches(":focus-visible") && e.target !== box.current) setCtrl(true); }}
       onClick={(e) => {
         e.stopPropagation();
         if (menu) return setMenu("");
@@ -203,6 +282,7 @@ export default function Player({
       }}
     >
       <video ref={attach} playsInline />
+      {fullError && <div role="status" className="xp-notice">全屏切换失败，请检查当前窗口是否支持全屏</div>}
 
       {/* 加载 */}
       {buffering && !failed ? (
@@ -220,6 +300,7 @@ export default function Player({
               : "视频加载失败"}
           </div>
           <div className="xp-fail-btns">
+            {fullscreen && <button type="button" onClick={toggleFull}>退出全屏</button>}
             <button type="button" onClick={() => onLine?.("__menu__")}>
               <Icon d={I.list} size={16} /> 换源
             </button>
@@ -297,6 +378,7 @@ export default function Player({
                   <button
                     type="button"
                     className={"xp-chip" + (zoom ? " on" : "")}
+                    hidden={fullscreen}
                     aria-label="放大"
                     onClick={() => setZoom((z) => !z)}
                   >
@@ -324,6 +406,7 @@ export default function Player({
                     max="1"
                     step="0.05"
                     aria-label="音量"
+                    onPointerDown={() => setDragging(true)}
                     value={muted ? 0 : volume}
                     onChange={(e) => {
                       if (!video) return;
@@ -332,7 +415,7 @@ export default function Player({
                       video.muted = v === 0;
                     }}
                   />
-                  <button type="button" className="xp-btn" aria-label="全屏" onClick={toggleFull}>
+                  <button type="button" className="xp-btn" aria-label={fullscreen ? "退出全屏" : "全屏"} title={fullscreen ? "退出全屏 (Esc)" : "全屏 (F)"} onClick={toggleFull}>
                     <Icon d={I.full} size={20} />
                   </button>
                 </div>
