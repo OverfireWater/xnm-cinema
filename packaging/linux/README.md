@@ -7,8 +7,8 @@
 从发行页下载完整安装包，将以下示例中的版本号替换为目标版本，在下载目录执行命令并对照发行页的 SHA-256。`--no-install-recommends` 保留全部必要依赖，省去非必需的推荐软件。首次安装需要能访问 Ubuntu 软件源并启用 Universe。
 
 ```bash
-sha256sum qingju_2.4.2-1_amd64.deb
-sudo apt install --no-install-recommends ./qingju_2.4.2-1_amd64.deb
+sha256sum qingju_2.4.3-1_amd64.deb
+sudo apt install --no-install-recommends ./qingju_2.4.3-1_amd64.deb
 qingju
 ```
 
@@ -31,10 +31,14 @@ qingju
 
 ## 开发与发行
 
-在项目根目录执行 `bash packaging/linux/build.sh`。默认读取 `version.txt` 并添加 Debian 修订号 `-1`，输出到 `release/linux/ubuntu-24.04/amd64/<版本>/`。可使用 `QINGJU_VERSION=2.4.2-1` 指定包版本，使用 `QINGJU_OUT` 指定独立输出位置。构建需要项目的 Node 依赖、Go、dpkg-deb 和 desktop-file-utils。前端输出使用临时目录，不会覆盖 Web 端的构建目录。
+在项目根目录执行 `bash packaging/linux/build.sh`。默认读取 `version.txt` 并添加 Debian 修订号 `-1`，输出到 `release/linux/ubuntu-24.04/amd64/<版本>/`。可使用 `QINGJU_VERSION=2.4.3-1` 指定包版本，使用 `QINGJU_OUT` 指定独立输出位置。
+
+默认采用 `zstd` 六级压缩，提高相邻版本间可复用的数据比例。需要原有的 `xz` 六级压缩时可设置 `QINGJU_DEB_COMPRESS=xz`。两种方式解包后的内容一致，切换压缩方式时首次更新通常需要下载整包。
+
+构建需要项目的 Node 依赖、Go、dpkg-deb、desktop-file-utils 和 librsvg2-bin。构建脚本用 `rsvg-convert` 从青橘 SVG 直接渲染 16、24、32、48、64、128、256、512 像素的 PNG，连同可缩放的 SVG 安装到 `/usr/share/icons/hicolor/` 下对应的 `apps` 目录。安装、升级与移除时会尝试刷新 GTK 图标缓存，刷新失败不会中断包管理器。前端输出使用临时目录，不会覆盖 Web 端的构建目录。
 
 开发测试可设置 `QINGJU_TEST_PUBLIC_KEY` 为临时公钥的单行 base64 文本，并显式设置发行目录之外的 `QINGJU_OUT`。仅在隔离测试时使用这类包。
 
 - `(cd desktop && go test -race ./cmd/qingju ./internal/linuxupdate)` 验证本地服务、事务和窗口健康检查。有 `dbus-daemon` 时额外启动临时总线验证 PackageKit 的消息与授权结果。
-- 在具备 root 权限的隔离 Ubuntu 构建环境运行 `bash packaging/linux/test-root.sh OLD.deb NEW.deb`。脚本在空的临时根目录中安装、升级、降级两个本地构建，执行真实维护脚本，校验文件与模拟用户资料。它会跳过桌面运行库的依赖检查。图形授权需要另行在有桌面会话的测试机验证。
+- 在具备 root 权限的隔离 Ubuntu 构建环境运行 `bash packaging/linux/test-root.sh OLD.deb NEW.deb`。测试需安装 ImageMagick、gtk-update-icon-cache 和 hicolor-icon-theme。脚本把本机的 hicolor 主题索引、维护脚本和触发器打包进临时根目录，使用 `dpkg --root` 依次安装旧版、升级、回退、再次升级。它会跳过桌面运行库的依赖检查，逐步校验桌面入口、图标尺寸和缓存、软件包摘要、窗口配置与 WebKit 测试资料。图形授权需要另行在有桌面会话的测试机验证。
 - 最近一次结果保存在 `${XDG_CONFIG_HOME:-$HOME/.config}/qingju/update/result`。

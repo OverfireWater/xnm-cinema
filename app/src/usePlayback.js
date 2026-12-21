@@ -1,16 +1,20 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
-export default function usePlayback(item, record, save, onResolveEpisode) {
+export default function usePlayback(item, record, save, handlers) {
+  const callbacks = useRef(handlers);
+  useEffect(() => { callbacks.current = handlers; }, [handlers]);
   const live = Boolean(item.live);
   const [video, attach] = useState(null);
   const [rate, setRate] = useState(1);
-  const [route, setRoute] = useState(() => ({
-    index:
-      item.startIndex ??
-      (item.episodes[record?.index] ? Number(record.index) : 0),
+  // 同一部影片保留播放器外壳、全屏和倍速。新的播放请求只重置选集和线路内的尝试记录。
+  const [selection, setSelection] = useState(null);
+  const initialIndex = useRef(record?.index);
+  const initial = useMemo(() => ({
+    index: item.startIndex ?? (item.episodes[initialIndex.current] ? Number(initialIndex.current) : 0),
     line: 0,
     tried: [],
-  }));
+  }), [item]);
+  const route = selection?.item === item ? selection : initial;
   const { index, line, tried } = route;
   const ep = item.episodes[index];
   const sources = ep.sources?.length
@@ -27,9 +31,9 @@ export default function usePlayback(item, record, save, onResolveEpisode) {
     ...(record && { [record.index]: record.time }),
   });
   const progress = useRef(save);
-  progress.current = save;
+  useEffect(() => { progress.current = save; }, [save]);
   function select(index, line = 0, keep = []) {
-    setRoute({ index, line, tried: keep });
+    setSelection({ item, index, line, tried: keep });
   }
   useEffect(() => {
     if (video) video.defaultPlaybackRate = video.playbackRate = rate;
@@ -54,14 +58,23 @@ export default function usePlayback(item, record, save, onResolveEpisode) {
         positions: { ...positions.current },
       });
     };
-    const fail = () => {
+    const fail = async () => {
       if (gone || failedOnce) return;
       failedOnce = true;
       clearTimeout(timer);
       const attempted = [...tried, url];
       const next = sources.findIndex((s) => !attempted.includes(s.url));
-      if (next < 0) setFailed(true);
-      else setRoute({ index, line: next, tried: attempted });
+      if (next >= 0) {
+        select(index, next, attempted);
+        return;
+      }
+      sync();
+      setBuffering(true);
+      const switching = await callbacks.current.onExhausted?.(index);
+      if (!gone && !switching) {
+        setBuffering(false);
+        setFailed(true);
+      }
     };
     function watch() {
       clearTimeout(timer);
@@ -94,8 +107,10 @@ export default function usePlayback(item, record, save, onResolveEpisode) {
     video.onwaiting = watch;
     setBuffering(true);
     video.onplaying = () => {
+      if (gone || failedOnce) return;
       clearTimeout(timer);
       setBuffering(false);
+      callbacks.current.onPlaying?.(index);
     };
     video.oncanplay = () => clearTimeout(timer);
     video.onpause = () => {
@@ -114,6 +129,7 @@ export default function usePlayback(item, record, save, onResolveEpisode) {
     };
     video.onerror = fail;
     video.onended = () => {
+      if (gone || failedOnce) return;
       sync();
       const watchedEnough =
         !Number.isFinite(video.duration) ||
@@ -126,10 +142,8 @@ export default function usePlayback(item, record, save, onResolveEpisode) {
         index + 1 < item.episodes.length
       ) {
         const next = index + 1;
-        const nextEp = item.episodes[next];
-        const nextUrl = nextEp?.sources?.[0]?.url || nextEp?.url || "";
-        if (/^https?:\/\//.test(nextUrl) || !onResolveEpisode) select(next);
-        else onResolveEpisode(next);
+        if (callbacks.current.onResolveEpisode) callbacks.current.onResolveEpisode(next);
+        else select(next);
       }
     };
     video.onloadedmetadata = () => {
@@ -148,8 +162,12 @@ export default function usePlayback(item, record, save, onResolveEpisode) {
         else if (e.name !== "AbortError") fail();
       });
     };
-    watch();
-    if (isHls && !video.canPlayType("application/vnd.apple.mpegurl")) {
+    if (!url) {
+      // 所有线路均解析失败，由播放器统一显示可重试的失败面板。
+      setBuffering(false);
+      setFailed(true);
+    } else watch();
+    if (url && isHls && !video.canPlayType("application/vnd.apple.mpegurl")) {
       import("hls.js")
         .then(({ default: Hls }) => {
           if (gone) return;
@@ -162,7 +180,7 @@ export default function usePlayback(item, record, save, onResolveEpisode) {
           hls.attachMedia(video);
         })
         .catch(fail);
-    } else video.src = url;
+    } else if (url) video.src = url;
     return () => {
       gone = true;
       setBuffering(false);

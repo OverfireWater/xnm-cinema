@@ -41,3 +41,24 @@
   margin-top: 6px;
   justify-content: flex-end;
 }
+
+.desktop-update .update-checking {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #f6f8f7;
+  color: #515a55;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.desktop-update .update-checking small {
+  color: #6b7075;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.desktop-update .update-actions .ant-btn > .anticon + span,
+.desktop-update .update-actions .ant-btn > span + .anticon {
+  margin-inline-start: 6px;
+}

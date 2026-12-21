@@ -1,25 +1,25 @@
 {
   "project": "xnm-cinema",
   "channel": "adfree",
-  "tag": "v2.4.2-adfree",
+  "tag": "v2.4.3-adfree",
   "schema": 1,
-  "version": "2.4.2",
-  "version_sha256": "7df73b8e407cc08ce7babfd544ab4ad92a7f62cf73a21468d2bfae85c0508c7c",
-  "changelog_sha256": "52a3e915ccda591908ee6a0939915a26aef94a7f1a2e2301640b9b81c9bb26eb",
+  "version": "2.4.3",
+  "version_sha256": "e4cf0f13257be2accc4bcb9613548624c13b7f1857229ed43e967fce34171b9a",
+  "changelog_sha256": "2d623414be884f4ff3f50bbdcb732d749cedbf3742c971845f9e3c02a70c7401",
   "platforms": {
     "linux": {
       "arch": "amd64",
-      "version": "2.4.2-1",
-      "file": "qingju_2.4.2-1_amd64.deb",
-      "size": 4034228,
-      "sha256": "9e0e42230e3680df63efd931f1344a960639d59b7ec548782f49db4f5931d6d8"
+      "version": "2.4.3-1",
+      "file": "qingju_2.4.3-1_amd64.deb",
+      "size": 6464410,
+      "sha256": "da0e382e0b556491d607d17df522df0ef0df34561635ce0548f47305d66d77da"
     },
     "windows": {
       "arch": "x64",
-      "version": "2.4.2",
-      "file": "qingju_2.4.2_windows_x64_setup.exe",
-      "size": 35164147,
-      "sha256": "0ff21717edd1c304b7ba40bea2af860f0238d565084932c5d456dc2810208b94"
+      "version": "2.4.3",
+      "file": "qingju_2.4.3_windows_x64_setup.exe",
+      "size": 37216984,
+      "sha256": "809649484b69d8e3fcb69b0979b44defec587cb4413f30da541831ae26add279"
     }
   }
 }

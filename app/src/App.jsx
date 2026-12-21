@@ -46,7 +46,7 @@ const { Text, Paragraph } = Typography;
 const desktopQuery = window.matchMedia("(min-width: 1024px)");
 const LINUX_PACKAGE = import.meta.env.VITE_QINGJU_DEB_VERSION;
 const APP_VERSION =
-  LINUX_PACKAGE?.split("-")[0] || import.meta.env.VITE_QINGJU_DESKTOP_VERSION || "2.4.2";
+  LINUX_PACKAGE?.split("-")[0] || import.meta.env.VITE_QINGJU_DESKTOP_VERSION || "2.4.3";
 const PLATFORM = import.meta.env.VITE_QINGJU_PLATFORM;
 const DesktopUpdate =
   PLATFORM === "windows" || PLATFORM === "linux" ? React.lazy(() => import("./DesktopUpdate")) : null;
@@ -128,7 +128,9 @@ export default function App() {
 
   const [active, play] = useState(null);
   const [resolving, setResolving] = useState("");
+  const [playingIndex, setPlayingIndex] = useState(0);
   const playbackRequest = React.useRef(0);
+  const announced = React.useRef(0);
   const detailRequest = React.useRef(0);
   useEffect(() => {
     if (route !== "detail") {
@@ -326,6 +328,9 @@ export default function App() {
     setRoute("detail");
     window.scrollTo(0, 0);
     if (detailState?.view && detailState.card.id === card.id) return;
+    playbackRequest.current++;
+    setResolving("");
+    play(null);
     if (card.xnm || card.vodId) {
       const vodId = card.vodId || Number(String(card.id).replace(/\D/g, ""));
       setDetailState({ loading: true, error: "", card });
@@ -358,7 +363,7 @@ export default function App() {
         code: line.code,
         parseApi: line.parseApi,
         secret: !!line.secret,
-        sources: plain ? [{ name: lineName, url: e.url }] : [],
+        sources: e.sources?.length ? e.sources.filter((source) => source.url) : plain ? [{ name: lineName, url: e.url }] : [],
       };
     });
     return {
@@ -372,62 +377,74 @@ export default function App() {
       episodes,
       lineName,
       lineNames: ds.view.lineNames || [lineName],
-      lineCode: line.code,
-      parseApi: line.parseApi,
-      lineSecret: !!line.secret,
-      playable: episodes.some((e) => e.url),
       startIndex: index,
     };
   }
 
-  async function startPlay(index = 0, override) {
-    const ds = detailState;
-    if (!ds?.view) return;
+  // 一次选集对应一条尝试链。解析失败直接继续，媒体失败则由播放器耗尽同线路地址后续接。
+  async function startPlay(index = 0, preferred = detailState?.line, tried = []) {
+    const view = detailState?.view;
+    if (!view) return false;
+    const first = preferred || view.lineNames[0];
+    const original = view.lines[first]?.episodes[index];
+    if (!original) {
+      message.warning("该线路没有这一集");
+      return false;
+    }
     const request = ++playbackRequest.current;
-    const lineName = override || ds.line || ds.view.lineNames[0];
-    if (!lineName) {
-      message.warning("该片暂无可播线路");
-      return;
-    }
-    const item = makeItem(lineName, index);
-    if (!item || !item.episodes.length) {
-      message.error("该线路没有可播剧集");
-      return;
-    }
-    const at = Math.max(0, Math.min(index, item.episodes.length - 1));
-    const ep = item.episodes[at];
-    if (!/^https?:\/\//.test(ep.url || "")) {
-      setResolving(`${lineName} · ${ep.name}`);
-      try {
-        const resolved = await xnmResolve({
-          token: ep.token,
-          code: ep.code || item.lineCode,
-          api: ep.parseApi || item.parseApi,
-          secret: ep.secret ?? item.lineSecret,
-        });
-        if (request !== playbackRequest.current) return;
-        item.episodes[at] = {
-          ...ep,
-          url: resolved.url,
-          hls: !!resolved.hls,
-          sources: [
-            {
-              name: `青橘·${lineName}`,
-              url: resolved.url,
-              hls: !!resolved.hls,
-            },
-          ],
-        };
-        item.playable = true;
-      } catch (e) {
-        if (request !== playbackRequest.current) return;
-        setResolving("");
-        message.error(`解析失败：${e?.message || e}`);
-        return;
+    const attempted = new Set(tried);
+    const number = (ep) => ep.name?.match(/^第?0*(\d+)(?:集|话|期)?$/)?.[1];
+    for (const name of [first, ...view.lineNames]) {
+      if (attempted.has(name)) continue;
+      attempted.add(name);
+      const targetEp = view.lines[name]?.episodes[index];
+      // 短线路不能退回末集，跳过中间缺集导致编号错位的线路。
+      if (!targetEp || (number(original) && number(targetEp) && number(original) !== number(targetEp))) continue;
+      const item = makeItem(name, index);
+      const ep = item.episodes[index];
+      if (!ep.sources.length) {
+        if (!ep.token) continue;
+        setResolving(`${name} · ${ep.name}`);
+        try {
+          const resolved = await xnmResolve({
+            token: ep.token, code: ep.code, api: ep.parseApi, secret: ep.secret,
+          });
+          if (request !== playbackRequest.current) return true;
+          if (!resolved?.url) continue;
+          ep.url = resolved.url;
+          ep.hls = !!resolved.hls;
+          ep.sources = [{ name, url: ep.url, hls: ep.hls }];
+        } catch {
+          if (request !== playbackRequest.current) return true;
+          continue;
+        }
       }
+      setResolving("");
+      setPlayingIndex(index);
+      setDetailState((s) => ({ ...s, line: name }));
+      play({ ...item, request, tried: [...attempted], autoSwitch: tried.length > 0 || name !== first });
+      return true;
     }
     setResolving("");
-    play(item);
+    if (!tried.length) {
+      // 首次播放时连一条可用地址也没解析到，仍挂载播放器以提供重试和手动换源。
+      setPlayingIndex(index);
+      setDetailState((s) => ({ ...s, line: first }));
+      play({ ...makeItem(first, index), request, tried: [...attempted] });
+    }
+    return false;
+  }
+
+  function exhausted(index) {
+    if (active.request !== playbackRequest.current) return true;
+    return startPlay(index, active.lineName, active.tried);
+  }
+
+  function playing() {
+    if (active.autoSwitch && active.request === playbackRequest.current && announced.current !== active.request) {
+      announced.current = active.request;
+      message.info(`当前线路不可用，已切换到「${active.lineName}」`);
+    }
   }
 
   useEffect(() => {
@@ -439,13 +456,13 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [detailState?.view, pendingEp]);
 
-  function switchLine(name, index = 0) {
-    if (!detailState) return;
-    setDetailState((s) => ({ ...s, line: name }));
+  function switchLine(name, index = playingIndex) {
     startPlay(index, name);
   }
 
   function closePlayer() {
+    playbackRequest.current++;
+    setResolving("");
     if (active?.offline && active.episodes?.[0]?.url) URL.revokeObjectURL(active.episodes[0].url);
     play(null);
   }
@@ -667,18 +684,16 @@ export default function App() {
   /* 播放器内嵌在详情页顶部；非详情页（下载/本地）仍走全屏覆盖层 */
   const playerNode = active ? (
     <Player
-      key={[
-        active.id,
-        active.lineName || "",
-        active.startIndex ?? 0,
-        active.episodes?.[active.startIndex ?? 0]?.url || "",
-      ].join("|")}
+      key={active.id}
       item={active}
       record={history[active.id]}
       save={save}
       close={closePlayer}
-      onLine={(name, i) => switchLine(name, i ?? 0)}
-      onResolveEpisode={(i) => startPlay(i)}
+      onLine={switchLine}
+      onIndex={setPlayingIndex}
+      onResolveEpisode={active.request ? (index) => startPlay(index) : undefined}
+      onExhausted={active.request ? exhausted : undefined}
+      onPlaying={active.request ? playing : undefined}
       lines={active.lineNames || []}
       lineName={active.lineName || ""}
     />
@@ -832,7 +847,8 @@ export default function App() {
                   onPlay={(i) => startPlay(i)}
                   onStop={closePlayer}
                   line={detailState.line || detailState.view?.lineNames?.[0] || ""}
-                  onLine={(name) => switchLine(name, 0)}
+                  onLine={switchLine}
+                  playingIndex={playingIndex}
                   liked={stars.includes(detailState.card?.id)}
                   onFav={() => toggleStar(detailState.card)}
                   record={history[detailState.card?.id]}

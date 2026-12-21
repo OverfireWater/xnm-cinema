@@ -42,8 +42,22 @@ body {
 }
 
 /* 桌面外壳与紧贴标题栏的页面区域共用同一底色。 */
-:root[data-desktop-shell] :is(.xnm-side, .xnm-topbar, .search-top) {
+:root[data-desktop-shell] :is(.xnm-topbar, .search-top) {
   background: var(--xnm-card);
+}
+/* 只隐藏页面滚动条，保留浏览器原生滚动。内层长列表仍可抓住滑块拖动。 */
+html { scrollbar-width: none; }
+html::-webkit-scrollbar { display: none; }
+:is(.xnm-side, .search-options, .xnm-sheet-panel, .ep-grid.full, .xp-panel-body) {
+  scrollbar-color: #bbc9c1 transparent;
+  scrollbar-width: thin;
+}
+:is(.xnm-side, .search-options, .xnm-sheet-panel, .ep-grid.full, .xp-panel-body)::-webkit-scrollbar {
+  width: 6px;
+}
+:is(.xnm-side, .search-options, .xnm-sheet-panel, .ep-grid.full, .xp-panel-body)::-webkit-scrollbar-thumb {
+  background: #bbc9c1;
+  border-radius: 6px;
 }
 @media (max-width: 1023.98px) {
   :root[data-desktop-shell] .xnm-head { background: var(--xnm-card); }
@@ -598,6 +612,7 @@ body {
   overflow: hidden;
 }
 .detail-resolving {
+  pointer-events: none;
   position: absolute;
   inset: 0;
   display: flex;
@@ -785,6 +800,32 @@ body {
   align-items: center;
   gap: 2px;
 }
+.ep-order {
+  display: inline-flex;
+  flex: none;
+  border-radius: 9px;
+  padding: 3px;
+  background: #f2f5f3;
+}
+.ep-order button {
+  border: 0;
+  border-radius: 7px;
+  padding: 6px 10px;
+  color: #525e56;
+  background: transparent;
+  font-size: 13px;
+  cursor: pointer;
+}
+.ep-order button[aria-pressed=true] {
+  color: #166832;
+  font-weight: 600;
+  background: white;
+  box-shadow: 0 1px 4px #16271b1a;
+}
+.xnm-sheet-head > span:first-child { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.pc-tabs .ep-order { margin: 0 16px 0 auto; }
+.xp-panel .ep-order { background: #ffffff1c; }
+.xp-panel .ep-order button[aria-pressed=false] { color: #eee; }
 .ep-row {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1934,7 +1975,7 @@ body {
     gap: 10px;
     overscroll-behavior: contain;
     padding: 18px 14px 14px;
-    background: #ffffff;
+    background: linear-gradient(to right, rgb(31 170 75 / 12%), transparent 50%), #fff;
     border-right: 1px solid #eef0f1;
     z-index: 70;
     overflow-y: auto;
@@ -2045,7 +2086,7 @@ body {
     gap: 8px;
     width: 100%;
     border: 0;
-    background: #f6f8f7;
+    background: rgb(40 88 55 / 5%);
     border-radius: 9px;
     padding: 10px 12px;
     margin-top: 8px;
@@ -2395,7 +2436,23 @@ body {
     cursor: pointer;
     padding: 6px;
   }
-  .pc-lines {
+  .pc-lines-more {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition-property: none;
+    opacity: 0;
+  }
+  .pc-lines-more.expanded {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .pc-lines-more { transition: grid-template-rows 240ms ease, opacity 220ms ease; }
+  }
+  .pc-lines-more > div { min-height: 0; overflow: hidden; }
+  .pc-lines-extra { padding-top: 10px; }
+  .pc-lines-extra button:focus-visible { outline-offset: -3px; }
+  .pc-lines, .pc-lines-extra {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(106px, 1fr));
     gap: 10px;

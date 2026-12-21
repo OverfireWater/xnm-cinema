@@ -9,8 +9,12 @@ OutFile "${OUTPUT}"
 InstallDir "$LOCALAPPDATA\Programs\QingJu"
 InstallDirRegKey HKCU "${KEY}" "InstallLocation"
 RequestExecutionLevel user
-SetCompressor /SOLID lzma
+; Independent zlib streams preserve unchanged regions for future binary deltas.
+SetCompressor zlib
 VIProductVersion "${VERSION}.0"
+VIAddVersionKey "CompanyName" "xnm-cinema contributors"
+VIAddVersionKey "InternalName" "QingJuSetup"
+VIAddVersionKey "OriginalFilename" "qingju_${VERSION}_windows_x64_setup.exe"
 VIAddVersionKey "ProductName" "${APP}"
 VIAddVersionKey "FileDescription" "${APP} x64 安装程序"
 VIAddVersionKey "FileVersion" "${VERSION}"
@@ -109,9 +113,11 @@ Section
   File "${WORK}/qingju.ico"
   File "../../LICENSE"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
-  CreateShortcut "$DESKTOP\${APP}.lnk" "$INSTDIR\QingJu.exe" "" "$INSTDIR\qingju.ico"
-  CreateShortcut "$SMPROGRAMS\${APP}.lnk" "$INSTDIR\QingJu.exe" "" "$INSTDIR\qingju.ico"
-  CreateShortcut "$SMPROGRAMS\卸载${APP}.lnk" "$INSTDIR\Uninstall.exe"
+  ; Share the multi-resolution icon across shortcuts and Apps & Features.
+  ; This also works while setup is replacing either executable in-place.
+  CreateShortcut "$DESKTOP\${APP}.lnk" "$INSTDIR\QingJu.exe" "" "$INSTDIR\qingju.ico" 0
+  CreateShortcut "$SMPROGRAMS\${APP}.lnk" "$INSTDIR\QingJu.exe" "" "$INSTDIR\qingju.ico" 0
+  CreateShortcut "$SMPROGRAMS\卸载${APP}.lnk" "$INSTDIR\Uninstall.exe" "" "$INSTDIR\qingju.ico" 0
   WriteRegStr HKCU "${KEY}" "DisplayName" "${APP}"
   WriteRegStr HKCU "${KEY}" "DisplayVersion" "${VERSION}"
   WriteRegStr HKCU "${KEY}" "InstallLocation" "$INSTDIR"

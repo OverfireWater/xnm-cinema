@@ -15,6 +15,7 @@ import { App } from "antd";
 import { pic } from "../ui";
 import { clock } from "../library";
 import Comments from "../Comments";
+import EpisodeOrder, { episodeIndices, useEpisodeOrder } from "../EpisodeOrder";
 
 /* PC 端断点：>=1024px 使用PC详情排版，移动端保持原布局 */
 function usePc() {
@@ -50,6 +51,7 @@ export default function DetailPage({
   onFav,
   record,
   playing,
+  playingIndex,
   player,
   resolving,
 }) {
@@ -62,6 +64,26 @@ export default function DetailPage({
   const lineGrid = React.useRef(null);
   const [columns, setColumns] = useState(1);
   const [expanded, setExpanded] = useState(false);
+  const [closing, setClosing] = useState(false);
+  const extraLines = React.useRef(null);
+  function toggleLines(open) {
+    setClosing(!open);
+    setExpanded(open);
+  }
+  // 收起时保留额外线路到过渡结束。禁用动画或中途重新展开时不依赖定时器。
+  React.useLayoutEffect(() => {
+    if (!closing) return;
+    const animations = extraLines.current?.getAnimations?.() || [];
+    if (!animations.length) {
+      setClosing(false);
+      return;
+    }
+    let cancelled = false;
+    Promise.allSettled(animations.map((animation) => animation.finished)).then(() => {
+      if (!cancelled) setClosing(false);
+    });
+    return () => { cancelled = true; };
+  }, [closing]);
   const [pcTab, setPcTab] = useState("eps");
   const [epPage, setEpPage] = useState(1);
   const pc = usePc();
@@ -90,7 +112,17 @@ export default function DetailPage({
   const episodes = view?.lines?.[line]?.episodes || [];
   const epPages = Math.max(1, Math.ceil(episodes.length / PC_PAGE));
   const pageSafe = Math.min(epPage, epPages);
-  const pageEpisodes = episodes.slice((pageSafe - 1) * PC_PAGE, pageSafe * PC_PAGE);
+  const order = useEpisodeOrder();
+  const ordered = episodeIndices(episodes, order);
+  const pageEpisodes = ordered.slice((pageSafe - 1) * PC_PAGE, pageSafe * PC_PAGE);
+  React.useLayoutEffect(() => setEpPage(1), [order]);
+  useEffect(() => {
+    if (!playing) return;
+    const position = order === "desc" ? episodes.length - 1 - playingIndex : playingIndex;
+    setEpPage(1 + Math.floor(Math.max(0, position) / PC_PAGE));
+    // 翻页只跟随实际换集或换源。切换顺序时仍从排序后的第一页开始。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [playing, playingIndex, line]);
   const current = Math.max(0, Math.min(record?.index ?? 0, Math.max(0, episodes.length - 1)));
   const watched = useMemo(() => {
     if (!record) return null;
@@ -151,18 +183,35 @@ export default function DetailPage({
           ? `更新至${v.remarks}集`
           : "已完结"
       : "已完结");
-  const currentIndex = player?.index ?? (watched ? watched.index : current);
+  const currentIndex = playing ? playingIndex : (watched ? watched.index : current);
   const sources = Object.entries(v.lines || {});
   const noPlayable = !sources.length || !episodes.length;
   const overflow = sources.length > columns;
-  const shown = expanded ? sources : sources.slice(0, columns);
-  // 收起后让当前线路留在首行，展开时恢复原始顺序。
-  if (!expanded && overflow && line && v.lines[line] && !shown.some(([name]) => name === line)) {
+  const shown = sources.slice(0, columns);
+  // 过渡期间保持顺序不变，完全收起后让选中的线路留在首行。
+  if (!expanded && !closing && overflow && line && v.lines[line] && !shown.some(([name]) => name === line)) {
     shown[columns - 1] = [line, v.lines[line]];
+  }
+  function lineButton([name, source]) {
+    return (
+      <button
+        key={name}
+        type="button"
+        className={"pc-line" + (name === line ? " on" : "")}
+        aria-pressed={name === line}
+        onClick={() => {
+          if (expanded) toggleLines(false);
+          onLine(name, currentIndex);
+        }}
+      >
+        <span>{name}</span>
+        <small>{source.episodes?.length || 0} 集{source.secret ? " · 加密源" : " · 直连"}</small>
+      </button>
+    );
   }
   function openLines() {
     if (!pc) return setLinesOpen(true);
-    if (overflow) setExpanded(true);
+    if (overflow) toggleLines(true);
     lineGrid.current?.querySelector("button")?.focus();
   }
 
@@ -206,7 +255,7 @@ export default function DetailPage({
         <RetweetOutlined />
         换源
       </button>
-      <button type="button" className="detail-action" onClick={() => onPlay(current)}>
+      <button type="button" className="detail-action" onClick={() => onPlay(currentIndex)}>
         <PlayCircleOutlined />
         试播
       </button>
@@ -347,31 +396,28 @@ export default function DetailPage({
                     type="button"
                     aria-expanded={expanded}
                     aria-controls="detail-lines"
-                    onClick={() => setExpanded((value) => !value)}
+                    onClick={() => toggleLines(!expanded)}
                   >
                     {expanded ? "收起" : `全部 ${sources.length} 条`}
                     {expanded ? <UpOutlined /> : <DownOutlined />}
                   </button>
                 )}
               </h2>
-              <div className="pc-lines" id="detail-lines" ref={lineGrid}>
-                {shown.map(([name, l]) => (
-                  <button
-                    key={name}
-                    type="button"
-                    className={"pc-line" + (name === line ? " on" : "")}
-                    aria-pressed={name === line}
-                    onClick={() => { setExpanded(false); onLine(name); }}
-                  >
-                    <span>{name}</span>
-                    <small>
-                      {l.episodes?.length || 0} 集{l.secret ? " · 加密源" : " · 直连"}
-                    </small>
-                  </button>
-                ))}
-                {!Object.keys(v.lines || {}).length ? (
-                  <span className="pc-line-empty">暂无可用线路</span>
-                ) : null}
+              <div className="pc-lines" ref={lineGrid}>
+                {shown.map(lineButton)}
+                {!sources.length && <span className="pc-line-empty">暂无可用线路</span>}
+              </div>
+              <div
+                className={"pc-lines-more" + (expanded ? " expanded" : "")}
+                id="detail-lines"
+                ref={extraLines}
+                inert={!expanded}
+              >
+                <div>
+                  {overflow && (expanded || closing) && (
+                    <div className="pc-lines-extra">{sources.slice(columns).map(lineButton)}</div>
+                  )}
+                </div>
               </div>
 
               {infoNode}
@@ -398,6 +444,7 @@ export default function DetailPage({
                   {Number(v.comments) ? <span className="cnt">{v.comments}</span> : null}
                 </button>
               </div>
+              {pcTab === "eps" && episodes.length > 1 && <EpisodeOrder order={order} />}
               <span className="pc-tab-note">
                 {status}
                 {episodes.length ? ` · 共${episodes.length}集` : ""}
@@ -409,18 +456,15 @@ export default function DetailPage({
                 {episodes.length ? (
                   <>
                     <div className="pc-ep-grid">
-                      {pageEpisodes.map((e, i) => {
-                        const idx = (pageSafe - 1) * PC_PAGE + i;
+                      {pageEpisodes.map((idx) => {
+                        const e = episodes[idx];
                         return (
                           <button
                             key={idx}
                             type="button"
                             className={"ep" + (idx === currentIndex ? " on" : "")}
                             title={e.name}
-                            onClick={() => {
-                              setEpPage(Math.floor(idx / PC_PAGE) + 1);
-                              onPlay(idx);
-                            }}
+                            onClick={() => onPlay(idx)}
                           >
                             {e.name}
                           </button>
@@ -551,15 +595,15 @@ export default function DetailPage({
                 </button>
               </div>
               <div className="ep-row">
-                {episodes.slice(0, 3).map((e, i) => (
+                {ordered.slice(0, 3).map((i) => (
                   <button
                     key={i}
                     type="button"
                     className={"ep" + (i === currentIndex ? " on" : "")}
                     onClick={() => onPlay(i)}
-                    title={e.name}
+                    title={episodes[i].name}
                   >
-                    {e.name}
+                    {episodes[i].name}
                   </button>
                 ))}
                 {!episodes.length ? (
@@ -602,7 +646,7 @@ export default function DetailPage({
                     style={{ alignItems: "center", padding: "12px 14px" }}
                     onClick={() => {
                       setLinesOpen(false);
-                      onLine(name);
+                      onLine(name, currentIndex);
                     }}
                   >
                     <div style={{ flex: 1 }}>
@@ -635,6 +679,7 @@ export default function DetailPage({
                 <span>
                   选集 <small>{status}</small>
                 </span>
+                <EpisodeOrder order={order} />
                 <button
                   type="button"
                   className="xnm-iconbtn"
@@ -644,8 +689,8 @@ export default function DetailPage({
                   ×
                 </button>
               </div>
-              <div className="ep-grid full">
-                {episodes.map((e, i) => (
+              <div className="ep-grid full" key={order}>
+                {ordered.map((i) => (
                   <button
                     key={i}
                     type="button"
@@ -654,9 +699,9 @@ export default function DetailPage({
                       setEpsOpen(false);
                       onPlay(i);
                     }}
-                    title={e.name}
+                    title={episodes[i].name}
                   >
-                    {e.name}
+                    {episodes[i].name}
                   </button>
                 ))}
               </div>

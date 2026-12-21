@@ -75,7 +75,7 @@ def build(temp):
             "convert",
             root / "app/public/logo.png",
             "-define",
-            "icon:auto-resize=128,64,48,32,16",
+            "icon:auto-resize=256,128,64,48,32,24,16",
             stage / "qingju.ico",
         )
         setup = stage / f"qingju_{v}_windows_x64_setup.exe"
@@ -134,7 +134,30 @@ def exercise(builds):
             time.sleep(0.2)
         raise AssertionError(log.read_text() if log.exists() else "missing restart log")
 
+    # Reproduce the desktop controller's hard links before the handoff. The
+    # updater must never mutate bytes through a link or delete a cached file.
+    cache = home / 'AppData/Local/QingJu/updates'
+    base = cache / 'base-2.4.3'
+    incoming = cache / 'incoming-probe'
+    assert not base.exists() and not incoming.exists()
+    base.mkdir(parents=True)
+    incoming.mkdir()
+    baseline = {}
+    for name in ['version.txt', 'CHANGELOG.md', 'update.json', 'update.json.sig',
+                 'qingju_2.4.3_windows_x64_setup.exe']:
+        shutil.copyfile(builds['2.4.3'] / name, incoming / name)
+        path = base / name
+        os.link(incoming / name, path)
+        assert path.stat().st_nlink == 2
+        baseline[path] = (path.stat().st_ino, hashlib.sha256(path.read_bytes()).digest())
+
+    def check_base():
+        assert set(base.iterdir()) == set(baseline)
+        for path, saved_identity in baseline.items():
+            assert (path.stat().st_ino, hashlib.sha256(path.read_bytes()).digest()) == saved_identity, path
+
     def check(v):
+        check_base()
         for name in ["QingJu.exe", "Updater.exe"]:
             assert (folder / name).read_bytes() == (builds[v] / name).read_bytes(), name
         assert v.encode() in wine("reg", "query", key, "/v", "DisplayVersion").stdout
@@ -142,7 +165,11 @@ def exercise(builds):
         assert not (home / "AppData/Local/Programs/QingJu/QingJu.exe").exists()
 
     def request(v, ok=True):
-        resp = wine(app, "Z:" + str(builds[v]).replace("/", "\\"), check=False)
+        source = incoming if v == '2.4.3' and ok else builds[v]
+        resp = wine(app, "Z:" + str(source).replace("/", "\\"), check=False)
+        if source == incoming:
+            shutil.rmtree(incoming)
+            assert all(p.stat().st_nlink == 1 for p in baseline)
         assert resp.returncode == (0 if ok else 3), (
             resp,
             log.read_text() if log.exists() else "",
@@ -237,13 +264,24 @@ def exercise(builds):
         assert marker.read_text() == data.read_text()
         assert not (state / "result.txt").exists()
         print("PASS interrupted update recovery, profile and one-shot status")
+        orphan = state / ('txn-' + os.urandom(16).hex())
+        orphan.mkdir()
+        other = state / 'txn-unrelated'
+        other.mkdir()
+        wine(app)
+        assert not orphan.exists() and other.is_dir()
+        other.rmdir()
+        check_base()
+        print('PASS hard-linked baseline contents and identities survived backup, rollback, recovery and cleanup')
         data.unlink()
         marker.unlink()
         wine(folder / "Uninstall.exe", "/S")
         run("wineserver64", "-w", env=env)
         assert not folder.exists() and not any(p.exists() for p in links)
         assert wine("reg", "query", key, check=False).returncode != 0
-        print("PASS uninstall after rollback")
+        check_base()
+        shutil.rmtree(base)
+        print("PASS uninstall after rollback, baseline preserved")
         log.unlink()
     finally:
         if fixture:

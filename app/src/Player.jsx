@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import usePlayback from "./usePlayback";
+import EpisodeOrder, { episodeIndices, useEpisodeOrder } from "./EpisodeOrder";
 import { clock } from "./library";
 
 const RATES = [0.5, 0.75, 1, 1.25, 1.5, 2, 3];
@@ -31,6 +32,8 @@ export default function Player({
   close,
   onLine,
   onResolveEpisode,
+  onExhausted,
+  onPlaying,
   onIndex,
   lines = [],
   lineName = "",
@@ -48,7 +51,8 @@ export default function Player({
     setRate,
     buffering,
     select,
-  } = usePlayback(item, record, save, onResolveEpisode);
+  } = usePlayback(item, record, save, { onResolveEpisode, onExhausted, onPlaying });
+  const order = useEpisodeOrder();
   const [ctrl, setCtrl] = useState(true);
   const [locked, setLocked] = useState(false);
   const [menu, setMenu] = useState("");
@@ -249,8 +253,7 @@ export default function Player({
     const target = item.episodes?.[i];
     if (!target) return;
     setMenu("");
-    const targetUrl = target.sources?.[0]?.url || target.url || "";
-    if (!/^https?:\/\//.test(targetUrl)) onResolveEpisode?.(i);
+    if (onResolveEpisode) onResolveEpisode(i);
     else select(i);
   }
 
@@ -301,10 +304,13 @@ export default function Player({
           </div>
           <div className="xp-fail-btns">
             {fullscreen && <button type="button" onClick={toggleFull}>退出全屏</button>}
-            <button type="button" onClick={() => onLine?.("__menu__")}>
-              <Icon d={I.list} size={16} /> 换源
-            </button>
-            <button type="button" onClick={() => select(index, line)}>
+            <button type="button" onClick={close}>返回</button>
+            {lines.length > 1 && (
+              <button type="button" onClick={() => setMenu("line")}>
+                <Icon d={I.list} size={16} /> 换源
+              </button>
+            )}
+            <button type="button" onClick={() => onResolveEpisode ? onResolveEpisode(index) : select(index, line)}>
               <Icon d={I.retry} size={16} /> 重试
             </button>
           </div>
@@ -495,20 +501,21 @@ export default function Player({
         <div className="xp-panel" onClick={(e) => e.stopPropagation()}>
           <div className="xp-panel-head">
             <span>{menu === "ep" ? "选集" : menu === "line" ? "换源" : "倍速"}</span>
+            {menu === "ep" && <EpisodeOrder order={order} />}
             <button type="button" className="xp-btn" aria-label="关闭" onClick={() => setMenu("")}>
               <Icon d={I.close} size={20} />
             </button>
           </div>
-          <div className="xp-panel-body">
+          <div className="xp-panel-body" key={menu + order}>
             {menu === "ep"
-              ? item.episodes.map((e, i) => (
+              ? episodeIndices(item.episodes, order).map((i) => (
                   <button
                     key={i}
                     type="button"
                     className={"xp-cell" + (i === index ? " on" : "")}
                     onClick={() => pickEpisode(i)}
                   >
-                    {e.name}
+                    {item.episodes[i].name}
                     {record?.index === i && record.time > 3 && i !== index ? (
                       <span className="xp-cell-sub">{clock(record.time)}</span>
                     ) : null}

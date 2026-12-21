@@ -25,6 +25,18 @@ const check = (name, ok, extra = "") => {
 await page.goto(base, { waitUntil: "networkidle" });
 await page.locator(".xnm-grid .poster").first().waitFor({ timeout: 60000 });
 
+check('移动端侧栏无桌面渐变', await page.locator('.xnm-side').evaluate(el =>
+  getComputedStyle(el).display === 'contents' && getComputedStyle(el).backgroundImage === 'none'));
+const touch = await page.context().newCDPSession(page);
+const swipe = (type, y) => touch.send('Input.dispatchTouchEvent', {type, touchPoints: y ? [{x:180,y}] : []});
+await swipe('touchStart', 570);
+for (const y of [520,470,420,370,320]) await swipe('touchMove', y);
+await page.waitForFunction(() => scrollY > 40);
+await swipe('touchCancel');
+check('隐藏主滚动条后触摸仍能滚动', await page.evaluate(() => scrollY > 40 && getComputedStyle(document.documentElement).scrollbarWidth === 'none'));
+await page.evaluate(() => scrollTo(0,0));
+await touch.detach();
+
 /* 1. 首页无外链：没有「前往xx」弹窗入口，货架全部可点进详情 */
 const posters = await page.locator(".xnm-grid .poster").count();
 check("首页货架条目", posters > 0, `${posters} 个`);
@@ -96,6 +108,17 @@ check("默认无选集面板", !(await page.locator(".xnm-sheet.open").count()))
 await page.locator(".eps-title, .eps-more").first().click();
 await page.waitForTimeout(350);
 check("点击弹出选集面板", (await page.locator(".xnm-sheet.open .ep-grid.full .ep").count()) > 3);
+const order = page.locator('.xnm-sheet.open .ep-order');
+const grid = page.locator('.xnm-sheet.open .ep-grid.full');
+const first = await grid.locator('.ep').first().innerText();
+const last = await grid.locator('.ep').last().innerText();
+await order.getByText('倒序').click();
+check('移动端倒序按原始编号高亮', await grid.locator('.ep').first().innerText() === last &&
+  await grid.locator('.ep.on').innerText() === first && await order.getByText('倒序').getAttribute('aria-pressed') === 'true');
+check('移动选集长列表保留拖动滑块', await grid.evaluate(el => getComputedStyle(el).scrollbarWidth === 'thin' && el.scrollHeight > el.clientHeight));
+await page.screenshot({path:'/tmp/qj243-mobile-order.png'});
+await order.getByText('顺序').click();
+check('移动选集顺序恢复', await grid.locator('.ep').first().innerText() === first && await order.getByText('顺序').getAttribute('aria-pressed') === 'true');
 await page.locator(".xnm-sheet.open .ep-grid.full .ep").nth(1).click();
 await page.waitForFunction(() => document.querySelector(".detail-media .xp video"), { timeout: 60000 });
 check("选集后开始内嵌播放", (await page.locator(".detail-media .xp video").count()) === 1);

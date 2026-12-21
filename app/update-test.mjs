@@ -178,6 +178,118 @@ async function desktopTest(page, platform) {
   console.log(`PASS ${platform} 恢复结果、手动检查、播放时延后提醒、关闭后不重复弹窗`);
 }
 
+// 回归「检查更新卡死」：桥挂起、宿主长期 checking、轮询与手动操作并发。
+async function robustnessTest(page, platform) {
+  const entry = page.locator(".xnm-side-version");
+  const modal = page.getByRole("dialog");
+  const button = (name) => modal.getByRole("button", { name, exact: true });
+  const title = (name) => modal.locator(".ant-modal-title").getByText(name).waitFor();
+  await page.reload();
+  await entry.waitFor();
+  await page.evaluate(() => {
+    window.qingjuUpdateTimeouts = { check: 500, other: 800 };
+    window.snapshot = {
+      state: "idle",
+      auto: true,
+      current: "2.4.2",
+      latest: "",
+      notes: "",
+      size: 0,
+      received: 0,
+      speed: 0,
+      method: "完整包更新",
+      error: "",
+      message: "",
+    };
+    window.calls = [];
+    window.hang = true;
+    window.qingjuUpdate = async (action) => {
+      window.calls.push(action);
+      if (action === "check") {
+        if (window.hang) return new Promise(() => {});
+        Object.assign(window.snapshot, {
+          state: "available",
+          latest: "2.4.3",
+          notes: "增量更新",
+          size: 3 * 2 ** 20,
+        });
+      }
+      if (action === "cancel") Object.assign(window.snapshot, { state: "idle", message: "已取消本次检查" });
+      return { ...window.snapshot };
+    };
+  });
+  await page.waitForFunction(() => calls.includes("ready"));
+  await entry.click();
+  await button("检查更新").click();
+  await modal.getByText("检查更新超时，请检查网络后重试").waitFor({ timeout: 4000 });
+  assert(await button("检查更新").isEnabled(), "超时后按钮必须恢复可点击");
+  const afterTimeout = await page.evaluate(() => calls.length);
+  await page.waitForFunction((n) => calls.slice(n).includes("status"), afterTimeout, { timeout: 4000 });
+  console.log(`PASS ${platform} 桥挂起时按时超时并恢复轮询`);
+  await page.evaluate(() => {
+    window.hang = false;
+  });
+  await button("检查更新").click();
+  await title("发现新版本");
+  assert((await modal.innerText()).includes("v2.4.3"));
+  console.log(`PASS ${platform} 超时失败后可直接重试成功`);
+
+  // 宿主仍停在 checking：按钮不再锁定，可重新检查或停止。
+  await page.evaluate(() => {
+    window.snapshot = {
+      state: "checking",
+      auto: true,
+      current: "2.4.2",
+      latest: "",
+      notes: "",
+      size: 0,
+      received: 0,
+      speed: 0,
+      method: "完整包更新",
+      error: "",
+      message: "",
+      elapsed_ms: 1500,
+    };
+    window.calls = [];
+    window.qingjuUpdate = async (action) => {
+      window.calls.push(action);
+      if (action === "check") window.snapshot = { ...window.snapshot, state: "checking", elapsed_ms: 0 };
+      if (action === "cancel") window.snapshot = { ...window.snapshot, state: "idle", message: "已取消本次检查" };
+      return { ...window.snapshot };
+    };
+  });
+  await button("重新检查").click();
+  await title("正在检查");
+  await modal.getByText(/已等待 \d+ 秒/).waitFor();
+  const stop = button("停止检查");
+  const again = button("重新检查");
+  assert(await stop.isEnabled(), "检查中必须可以停止");
+  assert(await again.isEnabled(), "检查中必须可以重新检查");
+  await again.click();
+  await page.waitForFunction(() => calls.filter((x) => x === "check").length === 2);
+  await stop.click();
+  await title("版本更新");
+  await modal.getByText("已取消本次检查").waitFor();
+  console.log(`PASS ${platform} 宿主长期 checking 时仍可重新检查与停止`);
+
+  // 轮询在途时点击手动检查，不应互相阻塞。
+  await page.evaluate(() => {
+    window.snapshot = { ...snapshot, state: "idle", message: "", elapsed_ms: 0 };
+    window.calls = [];
+    window.qingjuUpdate = async (action) => {
+      window.calls.push(action);
+      if (action === "status") await new Promise((r) => setTimeout(r, 350));
+      if (action === "check") Object.assign(window.snapshot, { state: "current", message: "" });
+      return { ...window.snapshot };
+    };
+  });
+  await page.waitForFunction(() => calls.includes("status"));
+  await button("检查更新").click();
+  await title("已是最新版本");
+  await page.waitForFunction(() => calls.filter((x) => x === "status").length >= 2, null, { timeout: 4000 });
+  console.log(`PASS ${platform} 轮询在途时手动检查立即生效且轮询继续`);
+}
+
 async function run(platform) {
   const desktop = platform === "windows" || platform === "linux";
   const outDir = join(temp, platform);
@@ -216,7 +328,10 @@ async function run(platform) {
     );
     if (!desktop) await page.addInitScript(injectBridge);
     await page.goto(server.resolvedUrls.local[0] + "?tab=me");
-    if (desktop) await desktopTest(page, platform);
+    if (desktop) {
+      await desktopTest(page, platform);
+      await robustnessTest(page, platform);
+    }
     else {
       await page.locator(".xnm-side-version").click();
       await page.getByText("当前版本", { exact: true }).waitFor();

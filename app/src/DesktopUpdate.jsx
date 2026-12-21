@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Alert, Button, Modal, Progress, Switch } from "antd";
-import { CloudDownloadOutlined } from "@ant-design/icons";
+import { CloudDownloadOutlined, SyncOutlined } from "@ant-design/icons";
 import "./DesktopUpdate.css";
 
 const titles = {
@@ -14,6 +14,11 @@ const titles = {
   error: "更新失败",
   cancelled: "更新已取消",
 };
+
+// 原生桥必须每次都有上限，否则界面会永久停在「正在检查更新…」。
+const BUDGET = { check: 20000, other: 30000 };
+const POLL_ACTIVE = 600;
+const POLL_HIDDEN = 3000;
 
 function bytes(value) {
   const units = ["B", "KB", "MB", "GB"];
@@ -29,6 +34,54 @@ function versionLabel(version) {
   return `v${version.replace(/^v/i, "")}`;
 }
 
+function budget(action) {
+  // 专项测试可注入更短的预算，正式环境没有这个对象。
+  const custom = typeof window === "undefined" ? null : window.qingjuUpdateTimeouts;
+  const ms = custom ? Number(custom[action]) : NaN;
+  if (Number.isFinite(ms) && ms > 0) return ms;
+  return action === "check" ? BUDGET.check : BUDGET.other;
+}
+
+function request(action) {
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      reject(
+        new Error(
+          action === "check"
+            ? "检查更新超时，请检查网络后重试"
+            : "更新操作超时，请重试",
+        ),
+      );
+    }, budget(action));
+    let call;
+    try {
+      call = window.qingjuUpdate(action);
+    } catch (error) {
+      settled = true;
+      clearTimeout(timer);
+      reject(error instanceof Error ? error : new Error(String(error)));
+      return;
+    }
+    Promise.resolve(call).then(
+      (value) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        reject(error instanceof Error ? error : new Error(String(error)));
+      },
+    );
+  });
+}
+
 function useUpdate() {
   const [status, setStatus] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -37,59 +90,81 @@ function useUpdate() {
   const send = useRef(null);
 
   useEffect(() => {
-    // 桥可能晚于 React 挂载。宿主收到 ready 后自行决定是否检查。
+    let live = true;
     let ready = false;
+    let signaled = false;
     let timer;
-    let request = 0;
-    let pending = false;
-    function schedule() {
+    let seq = 0;
+    let polling = false;
+    function later(ms) {
       clearTimeout(timer);
-      timer = setTimeout(poll, document.hidden ? 3000 : 500);
+      timer = setTimeout(poll, ms);
+    }
+    function apply(next) {
+      setStatus(next);
+      if (next?.message && !["downloading", "verifying", "installing"].includes(next.state)) {
+        setNotice(next.message);
+      }
     }
     function poll() {
-      if (pending) return;
+      if (!live || polling) return;
       if (typeof window.qingjuUpdate !== "function") {
-        schedule();
+        later(800);
         return;
       }
-      run(ready ? "status" : "ready");
-    }
-    async function run(action) {
-      // 用户操作优先于在途轮询，丢弃操作前的旧快照。
-      const id = ++request;
-      clearTimeout(timer);
-      pending = true;
-      if (action !== "status") setBusy(true);
-      try {
-        const next = await window.qingjuUpdate(action);
-        if (id !== request) return;
-        ready = true;
-        if (action === "ready") window.dispatchEvent(new Event("qingju-update-ready"));
-        setStatus(next);
-        if (next.message && !["downloading", "verifying", "installing"].includes(next.state)) {
-          setNotice(next.message);
-        }
-        // 常规轮询成功不应立即抹去按钮操作失败的原因。
-        setFailure((previous) => (action !== "status" || previous?.poll ? null : previous));
-      } catch (error) {
-        if (id !== request) return;
-        setFailure({
-          poll: action === "status",
-          text: error?.message || "更新服务暂时不可用，请重试。",
+      polling = true;
+      const id = ++seq;
+      request(ready ? "status" : "ready")
+        .then((next) => {
+          if (!live || id !== seq) return;
+          ready = true;
+          if (!signaled) {
+            signaled = true;
+            window.dispatchEvent(new Event("qingju-update-ready"));
+          }
+          apply(next);
+          setFailure((previous) => (previous?.poll ? null : previous));
+        })
+        .catch((error) => {
+          if (!live || id !== seq) return;
+          const text = error?.message || "更新服务暂时不可用，请重试。";
+          setFailure((previous) => (previous && !previous.poll ? previous : { poll: true, text }));
+        })
+        .finally(() => {
+          if (!live) return;
+          polling = false;
+          later(document.hidden ? POLL_HIDDEN : POLL_ACTIVE);
         });
+    }
+    // 用户操作立即抢占轮询，且无论成功、失败还是超时都恢复可交互状态。
+    async function action(name) {
+      if (typeof window.qingjuUpdate !== "function") {
+        setFailure({ poll: false, text: "更新服务尚未就绪，请稍后重试。" });
+        return;
+      }
+      const id = ++seq;
+      polling = false;
+      clearTimeout(timer);
+      setBusy(true);
+      setFailure(null);
+      try {
+        const next = await request(name);
+        if (!live || id !== seq) return;
+        apply(next);
+      } catch (error) {
+        if (!live || id !== seq) return;
+        setFailure({ poll: false, text: error?.message || "更新服务暂时不可用，请重试。" });
       } finally {
-        if (id === request) {
-          pending = false;
-          setBusy(false);
-          schedule();
-        }
+        if (!live) return;
+        setBusy(false);
+        later(document.hidden ? POLL_HIDDEN : POLL_ACTIVE);
       }
     }
-    send.current = run;
+    send.current = action;
     document.addEventListener("visibilitychange", poll);
     poll();
     return () => {
-      request++;
+      live = false;
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", poll);
     };
@@ -103,7 +178,9 @@ export default function DesktopUpdate({ version, playing }) {
   const [open, setOpen] = useState(false);
   const [seenVersion, setSeenVersion] = useState("");
   const [seenNotice, setSeenNotice] = useState("");
+  const [waited, setWaited] = useState(0);
   const message = status?.message || (notice !== seenNotice && state === "idle" ? notice : "");
+  const checking = state === "checking";
   const available = state === "available";
   const downloading = state === "downloading";
   const installing = state === "installing";
@@ -114,6 +191,19 @@ export default function DesktopUpdate({ version, playing }) {
     if (playing) return;
     if ((available && latest !== seenVersion) || notice !== seenNotice) setOpen(true);
   }, [playing, available, latest, seenVersion, notice, seenNotice]);
+
+  // 显示已等待秒数，避免「转圈但没有反馈」被当成卡死。
+  useEffect(() => {
+    if (!checking) {
+      setWaited(0);
+      return undefined;
+    }
+    const started = Date.now() - (status?.elapsed_ms || 0);
+    const tick = () => setWaited(Math.max(0, Math.round((Date.now() - started) / 1000)));
+    tick();
+    const id = setInterval(tick, 500);
+    return () => clearInterval(id);
+  }, [checking, status?.elapsed_ms]);
 
   function close() {
     if (installing) return;
@@ -166,7 +256,7 @@ export default function DesktopUpdate({ version, playing }) {
           {latest && state !== "current" && (
             <>
               <div className="xnm-update-row">
-                <span>安装包大小</span>
+                <span>{method && method.includes("增量") ? "增量包大小" : "安装包大小"}</span>
                 <b>{size > 0 ? bytes(size) : "未知"}</b>
               </div>
               <div className="xnm-update-row">
@@ -194,6 +284,14 @@ export default function DesktopUpdate({ version, playing }) {
               </div>
             </section>
           )}
+          {checking && (
+            <div className="update-checking" role="status">
+              <span>正在联网获取发行信息，已等待 {waited} 秒</span>
+              {waited >= 8 ? (
+                <small>网络较慢，可停止本次检查后重试，也可以直接重新检查。</small>
+              ) : null}
+            </div>
+          )}
           {(!status || failure || status.error) && (
             <Alert
               type={failure || status?.error ? "error" : "info"}
@@ -206,15 +304,22 @@ export default function DesktopUpdate({ version, playing }) {
             <Switch
               aria-label="启动时自动检查更新"
               checked={!!status?.auto}
-              disabled={!status || busy || installing}
+              disabled={!status || installing}
               onChange={(value) => send.current(value ? "auto-on" : "auto-off")}
             />
           </label>
           {!installing && (
             <div className="update-actions">
-              {downloading || state === "verifying" ? (
+              {checking ? (
                 <>
-                  <Button danger disabled={busy} onClick={() => send.current("cancel")}>
+                  <Button onClick={() => send.current("cancel")}>停止检查</Button>
+                  <Button type="primary" aria-label="重新检查" onClick={() => send.current("check")}>
+                    <SyncOutlined spin={busy} /> 重新检查
+                  </Button>
+                </>
+              ) : downloading || state === "verifying" ? (
+                <>
+                  <Button danger onClick={() => send.current("cancel")}>
                     取消更新
                   </Button>
                   <Button type="primary" onClick={close}>
@@ -237,7 +342,6 @@ export default function DesktopUpdate({ version, playing }) {
                   <Button
                     type="primary"
                     disabled={!status || busy}
-                    loading={state === "checking"}
                     onClick={() => send.current(available || (retry && latest) ? "start" : "check")}
                   >
                     {available ? "下载并安装" : retry ? (latest ? "重试" : "重新检查") : "检查更新"}

@@ -7,6 +7,8 @@ cd "$root"
 version=${QINGJU_VERSION:-$(tr -d '\r\n' < version.txt)-1}
 [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+-[0-9]+$ ]] || { echo 'Expected major.minor.patch-revision' >&2; exit 2; }
 [[ $(dpkg --print-architecture) == amd64 ]] || { echo 'Only amd64 is supported' >&2; exit 1; }
+compression=${QINGJU_DEB_COMPRESS:-zstd}
+[[ $compression == xz || $compression == zstd ]] || { echo 'QINGJU_DEB_COMPRESS must be xz or zstd' >&2; exit 2; }
 export SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH:-$(git log -1 --format=%ct)}
 out=${QINGJU_OUT:-$root/release/linux/ubuntu-24.04/amd64/$version}
 out=$(realpath -m "$out")
@@ -49,7 +51,15 @@ chmod 755 "$pkg/DEBIAN/preinst"
 install -Dm755 "$base/qingju" "$pkg/usr/bin/qingju"
 install -m644 desktop/linux/window.js "$appdir/window.js"
 install -Dm644 "$base/$id.desktop" "$pkg/usr/share/applications/$id.desktop"
-install -Dm644 "$www/media/qingju.svg" "$pkg/usr/share/icons/hicolor/scalable/apps/$id.svg"
+install -m755 "$base/"{postinst,postrm} "$pkg/DEBIAN/"
+icons=$pkg/usr/share/icons/hicolor
+install -Dm644 "$www/media/qingju.svg" "$icons/scalable/apps/$id.svg"
+# Render directly from vector paths so HiDPI icons keep crisp edges.
+for size in 16 24 32 48 64 128 256 512; do
+    target=$icons/${size}x${size}/apps
+    mkdir -p "$target"
+    rsvg-convert -w "$size" -h "$size" -o "$target/$id.png" "$icons/scalable/apps/$id.svg"
+done
 desktop-file-validate "$pkg/usr/share/applications/$id.desktop"
 install -m644 LICENSE "$doc/copyright"
 printf '\nLogo: Twemoji Tangerine, Copyright 2019 Twitter, Inc and other contributors.\nRecolored and modified with a play symbol under CC BY 4.0.\nhttps://github.com/twitter/twemoji/blob/master/assets/svg/1f34a.svg\nhttps://creativecommons.org/licenses/by/4.0/\n' >> "$doc/copyright"
@@ -57,7 +67,7 @@ printf '\nLogo: Twemoji Tangerine, Copyright 2019 Twitter, Inc and other contrib
 chmod -R u=rwX,go=rX "$pkg"
 sed -e "s/@VERSION@/$version/" -e "s/@SIZE@/$(du -sk "$pkg/usr" | cut -f1)/" "$base/control" > "$pkg/DEBIAN/control"
 (cd "$pkg" && LC_ALL=C find usr -type f -print0 | LC_ALL=C sort -z | xargs -0 md5sum > DEBIAN/md5sums)
-dpkg-deb -Zxz -z6 --root-owner-group --build "$pkg" "$work/$name"
+dpkg-deb -Z"$compression" -z6 --root-owner-group --build "$pkg" "$work/$name"
 install -m644 "$work/$name" "$out/$name"
 (cd "$out" && sha256sum "$name" > "$name.sha256" && sha256sum -c "$name.sha256")
 printf 'Package: %s/%s\n' "$out" "$name"

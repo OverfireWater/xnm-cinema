@@ -52,6 +52,22 @@ check("首页顶部 header", homeHead.top === "flex" && homeHead.search, JSON.st
 check("header 不含三个 tab", homeHead.topTabs === 0);
 check("首页隐藏左上角搜索", homeHead.side === "none", homeHead.side);
 
+/* 隐藏页面主滚动条，验证实际键盘操作。滚轮与封面同步的断言在详情页。 */
+check('主滚动条隐藏且内部列表仍有浅色细条', await page.evaluate(() => {
+  const root = getComputedStyle(document.documentElement);
+  const side = getComputedStyle(document.querySelector('.xnm-side'));
+  return root.scrollbarWidth === 'none' && side.scrollbarWidth === 'thin' && side.scrollbarColor !== 'auto';
+}));
+for (const key of ['PageDown', 'End', 'Home']) {
+  const start = await page.evaluate(() => window.scrollY);
+  await page.keyboard.press(key);
+  await page.waitForFunction(([key, start]) => {
+    if (key === 'End') return innerHeight + scrollY >= document.documentElement.scrollHeight - 1;
+    return key === 'Home' ? scrollY === 0 : scrollY > start;
+  }, [key, start]);
+  const end = await page.evaluate(() => window.scrollY);
+  check(`${key} 控制页面实际滚动`, key === 'Home' ? end < start : end > start, `${start} → ${end}`);
+}
 /* 1. 左侧 tab 导航 */
 const layout = await page.evaluate(() => {
   const side = document.querySelector(".xnm-side");
@@ -66,6 +82,25 @@ const layout = await page.evaluate(() => {
 });
 check("左侧导航固定", layout.fixed === "fixed" && layout.left === 0, JSON.stringify(layout));
 check("导航位于左侧", layout.headX < 240 && layout.tabX < 240, `headX=${layout.headX} tabX=${layout.tabX}`);
+const tint = await page.locator('.xnm-side').evaluate(side => {
+  const css = getComputedStyle(side);
+  const rgb = color => color.match(/[0-9.]+/g).map(Number);
+  const lum = color => color.reduce((sum, v, i) => sum + [0.2126,0.7152,0.0722][i] *
+    (v <= 10 ? v / 3294.6 : ((v / 255 + 0.055) / 1.055) ** 2.4), 0);
+  const marker = getComputedStyle(side.querySelector('.xnm-side-indicator')).backgroundColor;
+  const version = rgb(getComputedStyle(side.querySelector('.xnm-side-version')).backgroundColor);
+  const left = [31,170,75].map(v => 255 * 0.88 + v * 0.12);
+  const versionBg = left.map((v,i) => v * (1 - version[3]) + version[i] * version[3]);
+  const ratios = [...side.querySelectorAll('.xnm-brand,.xnm-cat,.xnm-tab,.xnm-side-version,.xnm-side-version b')].map(el => {
+    const bg = el.matches('.on') ? rgb(marker) : el.closest('.xnm-side-version') ? versionBg : left;
+    return (lum(bg) + 0.05) / (lum(rgb(getComputedStyle(el).color)) + 0.05);
+  });
+  return { gradient: css.backgroundImage, base: css.backgroundColor, marker, contrast: Math.min(...ratios) };
+});
+check('整栏白底品牌绿从左至中点渐隐', tint.base === 'rgb(255, 255, 255)' &&
+  /linear-gradient\(to right, rgba\(31, 170, 75, 0.12\), rgba\(0, 0, 0, 0\) 50%\)/.test(tint.gradient), tint.gradient);
+check('选中块不受渐变覆盖，侧栏文字对比度 ≥ 4.5', tint.marker === 'rgb(234, 249, 230)' && tint.contrast >= 4.5, String(tint.contrast));
+await page.screenshot({path: '/tmp/qj243-sidebar.png'});
 const tabs = await page.locator(".xnm-tabbar .xnm-tab").allInnerTexts();
 const homeButton = page.locator(".xnm-cat", { hasText: "首页" });
 check("PC 保留唯一首页入口", tabs.join(",") === "排行榜,我的" &&
@@ -263,7 +298,17 @@ await page.locator(".detail-tab", { hasText: "本周热播" }).waitFor();
 await checkHeader(page, check, "排行榜");
 
 /* 7. 详情页双板块 */
-await homeInput.fill("仙逆");
+await homeInput.click();
+// 上游偶发正常响应但列表为空。只有出现明确的空结果才重输，最终必须命中真实候选。
+for (let attempt = 0; attempt < 3; attempt++) {
+  await homeInput.fill("仙逆");
+  await suggestion.or(page.getByText('暂无候选片名', {exact: true})).waitFor({timeout: 60000});
+  if (await suggestion.isVisible()) break;
+  if (attempt < 2) {
+    await homeInput.clear();
+    await page.locator('.recent-searches').waitFor();
+  }
+}
 await suggestion.waitFor({ timeout: 60000 });
 check("顶部搜索保留排行榜", await page.locator(".detail-tab", { hasText: "本周热播" }).isVisible());
 await homeInput.press("Escape");
@@ -294,12 +339,30 @@ async function resizeDetail(width) {
     return grid.children.length === getComputedStyle(grid).gridTemplateColumns.split(' ').length;
   }, null, {timeout: 10000});
 }
+async function transitionLines(open, width) {
+  await toggle.click();
+  const motion = await page.locator('.pc-lines-more').evaluate(async el => {
+    const animations = el.getAnimations();
+    const row = animations.find(a => a.transitionProperty === 'grid-template-rows');
+    if (!row) return null;
+    const duration = row.effect.getTiming().duration;
+    for (const anim of animations) { anim.pause(); anim.currentTime = duration / 2; }
+    const opacity = +getComputedStyle(el).opacity;
+    const middle = el.offsetHeight, full = el.firstElementChild.scrollHeight;
+    for (const anim of animations) anim.play();
+    await Promise.all(animations.map(a => a.finished));
+    return {duration, opacity, middle, full};
+  });
+  check(`${width}px 线路${open ? '展开' : '收起'}有高度及透明度中间帧`, motion && motion.duration >= 200 && motion.duration <= 300 &&
+    motion.middle > 0 && motion.middle < motion.full && motion.opacity > 0 && motion.opacity < 1, JSON.stringify(motion));
+  if (!open) await page.locator('.pc-lines-extra').waitFor({state:'detached'});
+}
 for (const width of [1440, 1920, 2560, 1024, 1440]) {
   await resizeDetail(width);
   const first = await page.locator('.pc-media').boundingBox();
   const info = await page.locator('.pc-info').boundingBox();
   const folded = await page.locator('.pc-line').count();
-  await toggle.click();
+  await transitionLines(true, width);
   const state = await page.evaluate(() => {
     const lines = [...document.querySelectorAll('.pc-line')];
     const panel = document.querySelector('.pc-info');
@@ -313,9 +376,17 @@ for (const width of [1440, 1920, 2560, 1024, 1440]) {
     };
   });
   check(`${width}px 详情等高且线路展开换行`, first.y === info.y && first.height === info.height && state.rows > 1 && state.count > folded && state.aligned && !state.nestedScroll && !state.overflow, JSON.stringify({height: first.height, folded, ...state}));
-  await toggle.click();
+  await transitionLines(false, width);
   check(`${width}px 线路收起`, await page.locator('.pc-line').count() === folded);
 }
+await page.emulateMedia({ reducedMotion: 'reduce' });
+await toggle.click();
+await page.locator('.pc-lines-extra').waitFor();
+check('减少动态效果时线路展开无动画', await page.locator('.pc-lines-more').evaluate(el => el.getAnimations().length === 0 && el.offsetHeight > 0));
+await page.screenshot({path:'/tmp/qj243-lines.png'});
+await toggle.click();
+check('减少动态效果时线路立即收起', await page.locator('.pc-lines-extra').count() === 0);
+await page.emulateMedia({ reducedMotion: 'no-preference' });
 await page.locator('.pc-tabs .detail-tab', {hasText:'评论'}).click();
 await page.locator('.cm-row').first().waitFor();
 // 封面和播放图标应随左栏同步移动，滚动时相对左栏的位置和尺寸保持不变。
@@ -358,6 +429,13 @@ for (const width of [1024, 1920, 2560, 1440]) {
   check(`${width}px 返回页首时封面及两栏复位`, restored.aligned && restored.left === start.left && restored.coverY === start.coverY);
 }
 await page.locator('.pc-tabs .detail-tab', {hasText:'选集'}).click();
+const pcOrder = page.locator('.pc-tabs .ep-order');
+await pcOrder.getByText('倒序').click();
+check('PC 倒序按总集数从末集起排', await pcOrder.getByText('倒序').getAttribute('aria-pressed') === 'true' &&
+  await page.locator('.pc-ep-grid .ep').first().innerText() === `第${await page.locator('.pc-tabs .cnt').first().innerText()}集`);
+await pcOrder.getByText('顺序').click();
+check('PC 恢复顺序并保存', await pcOrder.getByText('顺序').getAttribute('aria-pressed') === 'true' &&
+  await page.evaluate(() => localStorage.getItem('xnm.v1.eporder')) === 'asc');
 const boxes = await page.evaluate(() => {
   const p = document.querySelector(".pc-media").getBoundingClientRect();
   const i = document.querySelector(".pc-info").getBoundingClientRect();

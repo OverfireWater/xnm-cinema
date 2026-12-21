@@ -164,11 +164,17 @@ func Recover() (bool, error) {
 	defer gate.Close()
 	t, err := load(root)
 	if errors.Is(err, os.ErrNotExist) {
-		// Windows holds the running updater image open until it exits.
-		dirs, _ := filepath.Glob(filepath.Join(root, "txn-*"))
+		// Windows keeps the running updater image open until exit. Only
+		// collect our own transaction directories. Never glob a user path
+		// or traverse the separate updates/base-* hard-linked cache.
+		dirs, _ := os.ReadDir(root)
 		for _, d := range dirs {
-			if id, e := hex.DecodeString(strings.TrimPrefix(filepath.Base(d), "txn-")); e == nil && len(id) == 16 {
-				os.RemoveAll(d)
+			id, ok := strings.CutPrefix(d.Name(), "txn-")
+			if !ok || !d.IsDir() || len(id) != 32 {
+				continue
+			}
+			if _, err := hex.DecodeString(id); err == nil {
+				os.RemoveAll(filepath.Join(root, d.Name()))
 			}
 		}
 		return false, nil

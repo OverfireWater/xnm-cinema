@@ -1,6 +1,8 @@
 # 桌面一键更新与发版验证
 
-Windows x64、Ubuntu 24.04 amd64 自 2.4.2 起支持应用内更新。用户可从左下角「版本更新」中检查或关闭启动检查。默认在启动时联网，播放期间推迟新版本弹窗。点击「下载并安装」后可以在下载、校验阶段取消。安装阶段请勿关机。
+Windows x64、Ubuntu 24.04 amd64 支持应用内更新。用户可从左下角「版本更新」中检查、停止检查或关闭启动检查。默认在启动时联网，播放期间推迟新版本弹窗。点击「下载并安装」后可以在下载、校验阶段取消。安装阶段请勿关机。
+
+单次检查的预算为 25 秒，界面另有 20 秒看门狗：超时会显示失败原因并恢复按钮，可直接重试；检查进行中再次点击会抢占旧请求，不会互相阻塞。上述预算与抢占行为由 `desktop/internal/desktopupdate` 与 `app/src/DesktopUpdate.jsx` 共同保证。
 
 ## 更新来源
 
@@ -13,7 +15,27 @@ Windows x64、Ubuntu 24.04 amd64 自 2.4.2 起支持应用内更新。用户可�
 | `update.json` | 项目、通道、标签、版本及日志摘要、平台、架构、附件名、字节和 SHA-256 |
 | `update.json.sig` | 清单原始字节的 Ed25519 签名，使用 Base64 编码 |
 
+清单 `schema` 保持 `1`，各平台 artifact 可选带 `deltas`（`{from,file,size,sha256}`）。旧客户端忽略未知字段，仍按整包升级。
+
 客户端内置发行公钥。已签名的清单同时约束包摘要和日志内容。项目签名与操作系统的发布者证书分别管理。网页只使用原有静态资源和业务接口，Android 不连接桌面更新源。
+
+## 增量更新
+
+已安装版本命中签名清单的 `deltas`、且补丁明显小于整包时，客户端优先下载补丁并用本机缓存的旧版安装包重建完整安装包，再用清单里的完整包 SHA-256 校验，通过后才安装。补丁缺失、下载中断、重建失败、摘要不符或磁盘不足都会自动回退整包下载，界面「更新方式」会显示实际使用的路径。
+
+| 平台 | 增量基线来源 |
+| --- | --- |
+| Windows | 上次更新成功后缓存到用户缓存目录 `qingju/updates/base-<版本>/` 的安装包 |
+| Ubuntu | 更新流程中已下载并校验的旧版恢复 DEB |
+
+补丁格式 `QJDP1`：头部含格式版本、基线 SHA-256、目标 SHA-256 与目标字节数；指令流为「从基线拷贝」与「flate 压缩字面量插入」；同一输入产出相同字节。应用端先校验全部指令边界，再校验基线摘要、目标长度与 SHA-256，写临时文件后原子改名，失败不改动任何已有文件。生成与应用均为纯 Go，无第三方依赖。补丁名固定 `qingju_<from>_to_<to>_<arch>.qjpatch`，`from` 必须严格小于目标版本。
+
+**压缩格式与补丁收益**：DEB 使用 xz 整体压缩，NSIS 使用 solid LZMA，两者都是连续流，任何改动都会让后续字节整体位移，因此跨版本补丁可能接近甚至大于整包。客户端只在补丁确实更小时启用增量（`Candidate.WorthDelta`），否则直接整包下载，不会多下载一次。发布前请用下面的命令实测补丁占比，低于约 60% 才值得上传。
+
+```bash
+cd desktop
+go run ./cmd/release delta -base OLD安装包 -target NEW安装包 -out /tmp/patches
+```
 
 ## 安装与恢复
 
@@ -30,6 +52,8 @@ npm --prefix app ci
 bash package-all.sh
 python3 verify-release.py
 ```
+
+带增量补丁的签名在 `sign` 上追加 `-patches` 目录（同时放入对应基线安装包），签名前会逐个真实应用补丁并比对目标大小与 SHA-256，坏补丁不会被签出。未传 `-patches` 时清单与旧版一致。
 
 仅发行维护者在仓库外保管私钥，限制为本人可读写并加密离线备份。下列命令从项目根目录执行。设置 `QINGJU_SIGNING_KEY` 为现有发行私钥的绝对路径。使用受信任的构建环境，确保 `GOFLAGS` 未指定测试构建标签。
 
@@ -58,6 +82,7 @@ sha256sum "$out"/*
 (cd desktop && go test -race -count=1 -tags qingju_testkey ./...)
 (cd desktop && go vet ./... && GOOS=windows GOARCH=amd64 go vet ./...)
 node app/update-test.mjs
+node app/episode-test.mjs
 # 启动 npm --prefix app run dev 后在另一终端运行
 node app/pc-test.mjs
 node app/public-test.mjs

@@ -23,14 +23,21 @@ echo "8d44f412d5e751fa5b8c894c4454897f575a9be2872d6a50a50df41bf9639309  $bootstr
 cp -a desktop "$work/desktop"
 rm -rf "$work/desktop/www"
 cp -a "$webout" "$work/desktop/www"
+convert app/public/logo.png -define icon:auto-resize=256,128,64,48,32,24,16 "$work/qingju.ico"
 (
   cd "$work/desktop"
+  # Build host tools first. Each main package gets its own resource in the
+  # disposable module copy, including on interrupt or failed compilation.
+  go build -buildvcs=false -o "$work/winres" ./cmd/winres
+  for spec in 'QingJu.exe:.' 'Updater.exe:cmd/updater'; do
+    "$work/winres" -icon "$work/qingju.ico" -version "$version" -name "${spec%:*}" \
+      -backend "${QINGJU_WINRES:-auto}" -out "${spec#*:}/rsrc_windows_amd64.syso"
+  done
   export GOOS=windows GOARCH=amd64 CGO_ENABLED=0
   flags="-s -w -H windowsgui -X main.version=$version -X xnm/desktop/internal/winupdate.version=$version"
   go build -buildvcs=false -trimpath -ldflags="$flags" -o "$work/QingJu.exe" .
   go build -buildvcs=false -trimpath -ldflags="$flags" -o "$work/Updater.exe" ./cmd/updater
 )
-convert app/public/logo.png -define icon:auto-resize=128,64,48,32,16 "$work/qingju.ico"
 setup="qingju_${version}_windows_x64_setup.exe"
 makensis -V3 -DVERSION="$version" -DWORK="$work" -DOUTPUT="$work/$setup" packaging/windows/setup.nsi
 7z x -tNsis -y "-o$work/check" "$work/$setup" QingJu.exe Updater.exe >/dev/null

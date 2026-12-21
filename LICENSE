@@ -1,21 +1,32 @@
-MIT License
+青橘放映室个人非商业许可 1.0
+xnm-cinema Personal NonCommercial License 1.0
 
-Copyright (c) 2026 xnm-cinema contributors
+版权所有 (c) 2026 xnm-cinema contributors
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+本项目仅授权个人学习、研究与非商业自用。在遵守本许可全部条款的前提下，你可以免费
+下载、安装、运行、复制和修改本项目的源码与安装包，也可以把自己修改后的版本用于
+本人自用。
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+一、非商业限制
+不得将本项目及其修改版本、衍生作品用于任何商业目的，包括但不限于销售、出租、
+收费分发、付费下载、以本项目提供有偿服务、嵌入商业产品，以及在商业运营的应用、
+站点、硬件或服务中使用。
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+二、使用者自担风险
+本项目按「现状」提供，不附带任何明示或默示担保，包括但不限于适销性、特定用途
+适用性与不侵权担保。安装、升级、回滚、卸载以及日常使用中出现的任何问题（包括
+数据丢失、播放失败、系统异常、第三方片源或接口变更、网络与系统授权失败），由
+使用者自行承担全部风险与后果。作者不提供技术支持、维护承诺、修复期限，也不承担
+任何赔偿或连带责任。
+
+三、第三方内容
+青橘图标改自 Twitter 及其他贡献者的 Twemoji Tangerine，按 CC BY 4.0 使用；项目
+依赖的开源组件遵循各自许可；截图与片库中的影视海报、作品名称及相关权利归各自
+权利人所有，本项目不主张任何权利，也不对其可用性与合法性作出保证。
+
+四、历史版本
+本项目 2.4.2 及更早版本按 MIT 许可发布，已依 MIT 获得的授权继续有效；自 2.4.3 起
+按本许可发布。分发旧版本时请保留其原始许可声明。
+
+五、终止
+违反本许可任一条款，授权自动终止，你应立即停止使用并删除全部副本。

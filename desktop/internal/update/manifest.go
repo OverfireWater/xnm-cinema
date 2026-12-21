@@ -24,6 +24,7 @@ const (
 	manifestFile  = "update.json"
 	signatureFile = "update.json.sig"
 	maxPackage    = 4 << 30
+	maxDelta      = 1 << 30
 )
 
 var documents = []struct {
@@ -57,11 +58,21 @@ type manifest struct {
 }
 
 type artifact struct {
-	Arch    string `json:"arch"`
-	Version string `json:"version"`
-	File    string `json:"file"`
-	Size    int64  `json:"size"`
-	SHA256  string `json:"sha256"`
+	Arch    string       `json:"arch"`
+	Version string       `json:"version"`
+	File    string       `json:"file"`
+	Size    int64        `json:"size"`
+	SHA256  string       `json:"sha256"`
+	Deltas  []deltaEntry `json:"deltas,omitempty"`
+}
+
+// deltaEntry describes a patch that upgrades an already installed version
+// directly to the artifact version. It is covered by the manifest signature.
+type deltaEntry struct {
+	From   string `json:"from"`
+	File   string `json:"file"`
+	Size   int64  `json:"size"`
+	SHA256 string `json:"sha256"`
 }
 
 // Ordering is numeric even when a component crosses a power of ten.
@@ -93,6 +104,92 @@ func fileName(platform, version string) string {
 		return "qingju_" + version + "_windows_x64_setup.exe"
 	}
 	return "qingju_" + version + "_amd64.deb"
+}
+
+// DeltaFileName returns the canonical patch name that upgrades from to the
+// target version on the given platform.
+func DeltaFileName(platform, from, to string) string {
+	return "qingju_" + from + "_to_" + to + "_" + architecture(platform) + ".qjpatch"
+}
+
+// PackageVersion returns the platform and version encoded in a canonical
+// installer filename.
+func PackageVersion(name string) (platform, version string, err error) {
+	base := filepath.Base(name)
+	for _, p := range []string{"windows", "linux"} {
+		prefix := "qingju_"
+		suffix := "_windows_x64_setup.exe"
+		if p == "linux" {
+			suffix = "_amd64.deb"
+		}
+		if !strings.HasPrefix(base, prefix) || !strings.HasSuffix(base, suffix) || len(base) <= len(prefix)+len(suffix) {
+			continue
+		}
+		v := base[len(prefix) : len(base)-len(suffix)]
+		n, perr := parseVersion(v, p)
+		if perr != nil || (p == "linux" && n[3] == 0) || fileName(p, v) != base {
+			return "", "", fmt.Errorf("安装包文件名无效 %s", base)
+		}
+		return p, v, nil
+	}
+	return "", "", fmt.Errorf("安装包文件名无效 %s", base)
+}
+
+// parseDeltaName splits a canonical patch filename into from, to and arch.
+func parseDeltaName(name string) (from, to, arch string, ok bool) {
+	if !strings.HasPrefix(name, "qingju_") || !strings.HasSuffix(name, ".qjpatch") {
+		return "", "", "", false
+	}
+	mid := strings.TrimSuffix(strings.TrimPrefix(name, "qingju_"), ".qjpatch")
+	parts := strings.Split(mid, "_to_")
+	if len(parts) != 2 {
+		return "", "", "", false
+	}
+	from, rest := parts[0], parts[1]
+	i := strings.LastIndex(rest, "_")
+	if i <= 0 || i == len(rest)-1 {
+		return "", "", "", false
+	}
+	to, arch = rest[:i], rest[i+1:]
+	if from == "" || to == "" || (arch != "x64" && arch != "amd64") {
+		return "", "", "", false
+	}
+	return from, to, arch, true
+}
+
+// CompareVersions compares two versions of the same platform numerically.
+func CompareVersions(platform, a, b string) (int, error) {
+	x, err := parseVersion(a, platform)
+	if err != nil {
+		return 0, err
+	}
+	y, err := parseVersion(b, platform)
+	if err != nil {
+		return 0, err
+	}
+	return x.compare(y), nil
+}
+
+// verifyDeltas checks that every delta entry names a canonical patch from a
+// strictly older version of the same platform, with a bounded size and digest.
+func verifyDeltas(platform string, target number, targetVersion string, deltas []deltaEntry) error {
+	seen := make(map[string]bool, len(deltas))
+	for _, d := range deltas {
+		if d.From == "" || seen[d.From] {
+			return fmt.Errorf("%s 增量补丁来源版本为空或重复", platform)
+		}
+		seen[d.From] = true
+		n, err := parseVersion(d.From, platform)
+		if err != nil || (platform == "linux" && n[3] == 0) || n.compare(target) >= 0 {
+			return fmt.Errorf("%s 增量补丁来源版本无效 %q", platform, d.From)
+		}
+		sum, hashErr := hex.DecodeString(d.SHA256)
+		if d.File != DeltaFileName(platform, d.From, targetVersion) || d.Size <= 0 || d.Size > maxDelta ||
+			hashErr != nil || len(sum) != sha256.Size || d.SHA256 != strings.ToLower(d.SHA256) {
+			return fmt.Errorf("%s 增量补丁清单无效", platform)
+		}
+	}
+	return nil
 }
 
 func digest(data []byte) string { return fmt.Sprintf("%x", sha256.Sum256(data)) }
@@ -142,12 +239,28 @@ func (m materials) verify(platform string) (*Candidate, error) {
 			hashErr != nil || len(sum) != sha256.Size || a.SHA256 != strings.ToLower(a.SHA256) {
 			return nil, fmt.Errorf("%s 安装包清单无效", p)
 		}
+		if err = verifyDeltas(p, n, a.Version, a.Deltas); err != nil {
+			return nil, err
+		}
 	}
 	a, ok := doc.Platforms[platform]
 	if !ok {
 		return nil, errors.New("不支持的发行平台")
 	}
 	return &Candidate{Version: a.Version, File: a.File, Size: a.Size, Notes: string(m[notesFile]), platform: platform, hash: a.SHA256, materials: m}, nil
+}
+
+// deltas returns the delta entries of an already verified manifest for platform.
+func (m materials) deltas(platform string) ([]deltaEntry, error) {
+	var doc manifest
+	if err := json.Unmarshal(m[manifestFile], &doc); err != nil {
+		return nil, err
+	}
+	a, ok := doc.Platforms[platform]
+	if !ok {
+		return nil, errors.New("不支持的发行平台")
+	}
+	return a.Deltas, nil
 }
 
 func regular(path string, limit int64) (*os.File, error) {

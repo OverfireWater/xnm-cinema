@@ -61,6 +61,7 @@
 
 ## 验收基线
 
-- `app/public-test.mjs`：移动端 / 通用功能 26 项。
-- `app/pc-test.mjs`：PC 端布局与交互 30 项。
-- 两者均需全部 PASS，且页面无脚本错误。
+- `app/public-test.mjs`：移动端 / 通用功能 104 项。
+- `app/pc-test.mjs`：PC 端布局与交互 173 项。
+- `app/line-test.mjs`：真实片库线路实播 6 项；`app/player-test.mjs`：播放器 7 项；`app/caption-test.mjs`：标题栏 2 项；`app/episode-test.mjs`：选集顺序与线路回退 17 项；`app/update-test.mjs`：桌面更新 14 项。
+- 以上均需全部 PASS，且页面无脚本错误。

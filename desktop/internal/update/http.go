@@ -56,7 +56,9 @@ func (r repository) redirects(attachment bool) func(*http.Request, []*http.Reque
 // Retry only transport failures, never an integrity error. Avoid echoing a
 // temporary signed CDN URL in an error returned to the UI.
 func (c Client) fetch(ctx context.Context, repo repository, address string, attachment bool, read func(*http.Response) error) error {
-	timeout := 12 * time.Second
+	// Two attempts of five seconds keep a full check (listing plus four
+	// documents) inside the caller's budget even when one mirror is slow.
+	timeout := 5 * time.Second
 	if attachment {
 		timeout = 15 * time.Minute
 	}

@@ -21,6 +21,9 @@ try {
     (${caption})('test');`});
   await page.goto(base + '?tab=me');
   await page.locator('#qingju-caption').waitFor();
+  await page.locator('.profile-name').waitFor();
+  assert.match(await page.locator('.xnm-side').evaluate(el=>getComputedStyle(el).backgroundImage), /linear-gradient\(to right, .*50%/);
+  console.log('PASS Windows caption keeps desktop sidebar gradient');
   // Render the real component with a bundled MP4 in the same clipped media box.
   await page.evaluate(() => import('/player-fixture.jsx'));
   const player = page.locator('.xp');
@@ -40,6 +43,8 @@ try {
   console.log('PASS hover holds, leave hides, re-entry restores without pausing');
   await player.getByText('倍速',{exact:true}).click();
   await page.mouse.move(15,65);
+  assert.equal(await player.locator('.xp-panel-body').evaluate(el=>getComputedStyle(el).scrollbarWidth),'thin');
+  console.log('PASS player panel keeps thin native scrollbar');
   await player.getByText('1.5x',{exact:true}).click();
   assert.equal(await player.locator('video').evaluate(v=>v.playbackRate),1.5);
   console.log('PASS open menu survives pointer leave');
