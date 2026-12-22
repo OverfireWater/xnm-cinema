@@ -26,13 +26,13 @@
 | --- | --- | --- | --- |
 | Ubuntu 24.04 amd64 | 2.4.3-1 | [下载 DEB](https://gitee.com/kz_y/xnm-cinema/releases/download/v2.4.3-adfree/qingju_2.4.3-1_amd64.deb) | [下载 DEB](https://github.com/OverfireWater/xnm-cinema/releases/download/v2.4.3-adfree/qingju_2.4.3-1_amd64.deb) |
 | Windows x64 | 2.4.3 | [下载安装程序](https://gitee.com/kz_y/xnm-cinema/releases/download/v2.4.3-adfree/qingju_2.4.3_windows_x64_setup.exe) | [下载安装程序](https://github.com/OverfireWater/xnm-cinema/releases/download/v2.4.3-adfree/qingju_2.4.3_windows_x64_setup.exe) |
-| Android 8.0 及以上 | 2.4.3 无广告版 | [下载 APK](https://gitee.com/kz_y/xnm-cinema/releases/download/v2.4.3-adfree/qingju_2.4.3_android_adfree.apk) | [下载 APK](https://github.com/OverfireWater/xnm-cinema/releases/download/v2.4.3-adfree/qingju_2.4.3_android_adfree.apk) |
+| Android 8.0 及以上 | 原版去广告 | [下载 APK](https://gitee.com/kz_y/xnm-cinema/releases/download/v2.4.3-adfree/qingju_2.4.3_android_adfree.apk) | [下载 APK](https://github.com/OverfireWater/xnm-cinema/releases/download/v2.4.3-adfree/qingju_2.4.3_android_adfree.apk) |
 
 发行页列出了三个安装包的 SHA-256，安装前可核对摘要。查看 [2.4.3 更新日志](CHANGELOG.md)。
 
 - **Ubuntu** 在下载目录执行 `sudo apt install ./qingju_2.4.3-1_amd64.deb`。APT 会从系统软件源安装所需依赖，详见 [Linux 安装说明](packaging/linux/README.md)。
 - **Windows** 在安装向导中选择目录。若缺少 WebView2，向导会联网安装。通过桌面或开始菜单启动，可从开始菜单或系统应用管理卸载。更新清单使用项目独立签名，安装程序未使用 Windows Authenticode 证书。
-- **Android** 打开 APK 并按系统提示安装。包名为 `org.xnm.cinema`，建议更新系统 WebView。Android 用户可从上表下载新版进行覆盖安装。
+- **Android** 安装包是原版应用（包名 `com.jinrisyxj.measure.xnme`）的去除广告版本：广告分发入口被禁用，破解检测与退出逻辑已绕过，APK 体积与官方一致并保留原始证书文件。由于使用了项目自己的签名，与原版签名不同，需先卸载原版再安装。
 
 ## 桌面一键更新
 
@@ -64,7 +64,7 @@ Windows 和 Ubuntu 客户端默认在启动时检查新版，左下角「版本�
 
 ## 开发与构建
 
-前端使用 React、Vite 和 Ant Design。Linux 使用 GTK 4 与 WebKitGTK，Windows 使用 WebView2，Android 使用系统 WebView。联网片库与播放依赖接口服务和第三方数据源。
+前端使用 React、Vite 和 Ant Design。Linux 使用 GTK 4 与 WebKitGTK，Windows 使用 WebView2。Android 发行包基于原版 Flutter 应用（`samples/original.apk`）修改，详见 [Android 去广告说明](android/README.md)。
 
 在仓库根目录安装前端依赖并启动开发服务。
 
